@@ -28,7 +28,7 @@ export const LEGAL: {
   owner: 'BX7 Tecnologia Ltda.',
   cnpj: '60.162.993/0001-20',
   contactEmail: { 'en-US': 'contact@girotimer.com', 'pt-BR': 'contato@girotimer.com' },
-  site: 'https://girotimer.com',
+  site: 'https://girotimer.app',
   sourceRepository: 'https://github.com/brenoos/girotimer',
   firstYear: 2026,
   privacyUpdated: '2026-12-16',

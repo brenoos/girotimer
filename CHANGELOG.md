@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/brenoos/giro/compare/v1.0.0...v1.0.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* Show the smart cube during the solve by default ([#63](https://github.com/brenoos/giro/issues/63)) ([6d1dbc5](https://github.com/brenoos/giro/commit/6d1dbc59268bcb1ca9bdf4c011af6cd7b6071a87))
+
 ## [1.0.0](https://github.com/brenoos/giro/compare/v0.1.0...v1.0.0) (2026-12-17)
 
 

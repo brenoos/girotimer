@@ -11,10 +11,10 @@ Dois projetos no Supabase, separados de ponta a ponta (decisão de 09/12/2026, [
 | Projeto no Supabase | **Giro** (o primeiro, de 30/11/2026)                                 | **Giro Prod**                               |
 | Plano e região      | Free, São Paulo                                                      | Free, São Paulo                             |
 | Quem fala com ele   | `.env.local`, o canal `preview` (TestFlight e teste interno do Play) | builds e atualizações do canal `production` |
-| Web                 | `girotimer.dev`                                                      | `girotimer.com`                             |
+| Web                 | `girotimer.dev`                                                      | `girotimer.app`                             |
 | Remetente do código | `code@account.girotimer.dev`                                         | `code@account.girotimer.com`                |
 | Chave do Resend     | uma só dele                                                          | uma só dele                                 |
-| Widget do Turnstile | aceita `girotimer.dev` e `localhost`                                 | aceita `girotimer.com`                      |
+| Widget do Turnstile | aceita `girotimer.dev` e `localhost`                                 | aceita `girotimer.app`                      |
 | Backup              | só à mão (para testar o backup com dados)                            | todo dia ("Backup", abaixo)                 |
 
 - Os passos deste documento valem para os dois projetos. Onde há data e "feito", é o de desenvolvimento.
@@ -369,7 +369,7 @@ Em **Authentication → Attack Protection** (nas configurações, "Bot and Abuse
 - a chave **pública** do site (site key) numa variável `EXPO_PUBLIC_…` em `.env.local`, nunca no git;
 - o desafio na tela de entrar: na web, o widget do provedor; no celular, uma tela web (WebView) com o mesmo widget, porque os provedores não têm componente nativo;
 - o token em `signInWithOtp({ email, options: { captchaToken } })`, em `sendCode` (`src/sync/server.ts`); conferir na hora se `verifyOtp` também pede (a documentação só mostra no cadastro e no pedido);
-- no Turnstile, um widget por ambiente ("Ambientes"): o de produção aceita `girotimer.com`, o de desenvolvimento `girotimer.dev` e `localhost`; cada projeto do Supabase recebe a chave secreta do seu;
+- no Turnstile, um widget por ambiente ("Ambientes"): o de produção aceita `girotimer.app`, o de desenvolvimento `girotimer.dev` e `localhost`; cada projeto do Supabase recebe a chave secreta do seu;
 - uma versão do app com isso publicada e adotada antes de ligar no painel.
 
 ### Validade do código

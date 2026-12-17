@@ -61,6 +61,8 @@ type Persisted = {
   browserDataNoticed: boolean;
   /** Stats: the trend was read once, so it no longer says how. */
   trendRead: boolean;
+  /** Which of the changes in `load` these preferences already went through. */
+  version: number;
 };
 
 type Preferences = Persisted & {
@@ -107,7 +109,7 @@ const defaults: Omit<Persisted, 'language'> = {
   lastDevice: null,
   cubeStart: 'turn',
   cubePlace: 'stage',
-  cubeWhileSolving: false,
+  cubeWhileSolving: true,
   cubeSkips: false,
   cubeGyroscope: true,
   keyboardShortcuts: true,
@@ -116,6 +118,7 @@ const defaults: Omit<Persisted, 'language'> = {
   smartCubeHintDismissed: false,
   browserDataNoticed: false,
   trendRead: false,
+  version: 1,
 };
 
 function read(): Partial<Persisted> {
@@ -133,7 +136,10 @@ function load(): Persisted {
   const state = { ...defaults, ...saved, language };
   // Saved before there were cubes: the timer was the only device there was.
   if (saved.lastDevice === undefined && saved.smartTimer) state.lastDevice = 'timer';
-  if (saved.language !== language) save(state);
+  // Before version 1 the cube was hidden during a solve, and every save wrote that down, chosen
+  // or not: it shows now, once for everyone, as it does on a new install.
+  if ((saved.version ?? 0) < 1) state.cubeWhileSolving = true;
+  if (saved.language !== language || saved.version !== defaults.version) save(state);
   return state;
 }
 

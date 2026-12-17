@@ -2,7 +2,7 @@ name: Web deploy
 
 # Publishes the web app to Cloudflare Pages (direct upload). Every merge into
 # main goes to development (girotimer.dev, the Pages branch `dev`); production
-# (girotimer.com, the Pages branch `main`) only by hand. Each target builds with
+# (girotimer.app, the Pages branch `main`) only by hand. Each target builds with
 # its own GitHub environment, whose variables carry its own Supabase project:
 # a bundle is never promoted from one to the other (docs/RELEASE.md, "Web").
 
@@ -98,7 +98,7 @@ jobs:
           set -o pipefail
           if [ "$TARGET" = "production" ]; then
             branch=main
-            site=https://girotimer.com
+            site=https://girotimer.app
           else
             branch=dev
             site=https://girotimer.dev
@@ -114,7 +114,7 @@ jobs:
             echo "### Web published to $TARGET"
             echo
             echo "- Site: $site"
-            echo "- This deployment: ${deployment:-see the Publish step's log}"
+            echo "- This deployment: ${deployment:-see the log of the Publish step}"
             echo "- Pages branch: \`$branch\`"
             echo "- Commit: \`$GITHUB_SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"

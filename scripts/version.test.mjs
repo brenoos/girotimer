@@ -20,6 +20,23 @@ it('is a plain semver version, as the stores take it', () => {
   expect(manifest).toMatch(/^\d+\.\d+\.\d+$/);
 });
 
+// `release-as` forces the next version. Left in place after that version is out,
+// it would make release-please offer the same version again.
+it('forces no version that is already out', () => {
+  const forced = configuration['release-as'];
+  if (forced === undefined) return;
+  const parts = (/** @type {string} */ version) => version.split('.').map(Number);
+  const [forcedMajor, forcedMinor, forcedPatch] = parts(forced);
+  const [major, minor, patch] = parts(manifest);
+  const ahead =
+    forcedMajor !== major
+      ? forcedMajor > major
+      : forcedMinor !== minor
+        ? forcedMinor > minor
+        : forcedPatch > patch;
+  expect(ahead, `release-as ${forced} is not above ${manifest}: remove it`).toBe(true);
+});
+
 it('has release-please write every file that holds it', () => {
   expect(configuration['extra-files']).toEqual([
     { type: 'json', path: 'apps/app/package.json', jsonpath: '$.version' },

@@ -8,7 +8,6 @@
       "package-name": "giro",
       "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md",
-      "release-as": "1.0.0",
       "extra-files": [
         { "type": "json", "path": "apps/app/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "apps/app/app.json", "jsonpath": "$.expo.version" }

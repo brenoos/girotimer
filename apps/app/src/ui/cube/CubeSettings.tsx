@@ -38,8 +38,8 @@ export function CubeSettings() {
         <Segmented
           title={translate('settings.cubeWhileSolving')}
           segments={[
-            { value: 'hidden', label: translate('settings.runningTimeHidden') },
             { value: 'shown', label: translate('settings.runningTimeShown') },
+            { value: 'hidden', label: translate('settings.runningTimeHidden') },
           ]}
           value={preferences.cubeWhileSolving ? 'shown' : 'hidden'}
           onChange={(value) => preferences.setCubeWhileSolving(value === 'shown')}

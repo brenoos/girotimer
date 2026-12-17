@@ -228,7 +228,7 @@ Uma vez, no GitHub: **Settings → Actions → General → Workflow permissions*
 
 Depois de publicada, preencher as URLs das lojas em `apps/app/src/ui/stores.ts`.
 
-A primeira versão pública é a 1.0.0, marcada em `release-as` no `release-please-config.json`. Depois do merge do PR dela, um PR `chore: drop release-as after 1.0.0` tira essa linha; enquanto ela estiver lá, o release-please propõe a 1.0.0 de novo.
+A primeira versão pública, a 1.0.0, foi marcada à mão com `release-as` no `release-please-config.json` e saiu em 17/12/2026; a linha foi tirada logo depois, porque enquanto ela fica lá o release-please propõe a mesma versão de novo. Para forçar uma versão um dia, é o mesmo caminho: `release-as` num PR, o merge do PR de versão, e outro PR que a tira (o `scripts/version.test.mjs` falha se ela ficar igual ou abaixo da versão atual).
 
 ## Web (Cloudflare Pages)
 
@@ -237,7 +237,7 @@ A web sai pelo workflow `Web deploy` (`.github/workflows/web-deploy.yml`), que e
 | Destino       | Quando                           | Branch no Pages | Domínio         | Supabase               |
 | ------------- | -------------------------------- | --------------- | --------------- | ---------------------- |
 | `development` | a cada merge na `main`, ou à mão | `dev`           | `girotimer.dev` | desenvolvimento        |
-| `production`  | só à mão                         | `main`          | `girotimer.com` | produção ("Giro Prod") |
+| `production`  | só à mão                         | `main`          | `girotimer.app` | produção ("Giro Prod") |
 
 Cada destino roda no environment do GitHub de mesmo nome e monta o app com as variáveis dele (`EXPO_NO_DOTENV=1`: nenhum `.env` entra). Como no EAS, **nunca se promove um deploy de desenvolvimento para a produção** (nem pelo painel do Pages): o de produção é sempre montado de novo, com as variáveis de produção. Antes de enviar, o workflow confere que o app não leva nada secreto (`check-secrets.mjs --dist`) e que fala com o projeto Supabase do environment e com nenhum outro (`scripts/check-web-supabase.mjs`). Só roda a partir da `main`.
 
@@ -245,14 +245,12 @@ Cada destino roda no environment do GitHub de mesmo nome e monta o app com as va
 
 Nenhum destes passos passa por uma sessão do Claude: são contas e tokens.
 
-1. **O projeto no Pages.** Com a conta da Cloudflare em que estão `girotimer.com` e `girotimer.dev`:
+1. **O projeto no Pages** (feito em 17/12/2026): `giro`, na conta da Cloudflare em que estão os domínios, com a branch de produção `main` (a que o workflow usa para `girotimer.app`). O endereço dele é `giro-enf.pages.dev`; não é segredo. Para recriar:
 
    ```bash
    pnpm dlx wrangler@4.175.0 login
-   pnpm dlx wrangler@4.175.0 pages project create <nome> --production-branch main
+   pnpm dlx wrangler@4.175.0 pages project create giro --production-branch main
    ```
-
-   O nome vira `<nome>.pages.dev`; ele não é segredo. A branch de produção tem de ser `main`: é a que o workflow usa para `girotimer.com`.
 
 2. **O token da API.** No painel da Cloudflare, **My Profile → API Tokens → Create Token → Custom token**, com uma permissão só: **Account → Cloudflare Pages → Edit**, e só esta conta em **Account Resources**. Copie-o direto para o passo 3, sem colar em conversa nenhuma. O id da conta aparece no painel (**Workers & Pages**, ou na visão geral de uma zona, à direita).
 
@@ -281,14 +279,16 @@ Nenhum destes passos passa por uma sessão do Claude: são contas e tokens.
 
 4. **O primeiro deploy de cada destino** (o Pages só aceita um domínio depois de ter um deploy): rodar o workflow à mão uma vez com `development` e uma com `production` (ver abaixo).
 
-5. **Os domínios.** Em **Workers & Pages → projeto → Custom domains → Set up a custom domain**:
+5. **Os domínios** (feito em 17/12/2026, pela API da Cloudflare):
 
-   - `girotimer.com`: só adicionar. Vai para a produção (branch `main`).
-   - `girotimer.dev`: adicionar do mesmo jeito e, depois de ativo, ir ao DNS da zona `girotimer.dev` e trocar o destino do CNAME de `<nome>.pages.dev` para `dev.<nome>.pages.dev`, **com o proxy ligado** (nuvem laranja). Sem o proxy, o domínio cai na produção.
+   - `girotimer.app`: domínio do projeto no Pages e um CNAME `girotimer.app → giro-enf.pages.dev` com proxy. É a produção (branch `main`).
+   - `girotimer.dev`: domínio do projeto e um CNAME `girotimer.dev → dev.giro-enf.pages.dev`, **com o proxy ligado** (nuvem laranja). Sem o proxy, o domínio cai na produção.
+   - `girotimer.com`, `girotimer.com.br` e os `www` dos três: um registro `AAAA 100::` com proxy (não aponta para lugar nenhum) e, em cada zona, uma Redirect Rule que manda para `https://girotimer.app` com o mesmo caminho e a mesma query, 301. Um mesmo app em dois domínios guardaria os tempos de cada um num banco separado no navegador, por isso os outros só redirecionam. O e-mail continua em `@girotimer.com` (MX e registros do Resend intactos).
+   - `girotimer.dev` e as prévias (`*.giro-enf.pages.dev`) ficam atrás do Cloudflare Access, só para os e-mails liberados: ninguém de fora cria conta no Supabase de desenvolvimento achando que é o Giro de verdade. A organização Zero Trust se ativa no painel (**Zero Trust**, plano Free); depois, uma aplicação self-hosted com esses domínios, login por código no e-mail (One-time PIN) e uma política que inclui só os e-mails da equipe.
 
-6. **Conferir**, nos dois domínios: os cabeçalhos (`curl -sI https://girotimer.com`: HSTS, CSP, COOP/COEP), entrar numa conta (cada domínio no seu Supabase) e o que falta no [GT-6](https://linear.app/bx7/issue/GT-6).
+6. **Conferir**, nos dois domínios: os cabeçalhos (`curl -sI https://girotimer.app`: HSTS, CSP, COOP/COEP), entrar numa conta (cada domínio no seu Supabase) e o que falta no [GT-6](https://linear.app/bx7/issue/GT-6).
 
-O HSTS vai com `includeSubDomains`: todo subdomínio de `girotimer.com` passa a abrir só por HTTPS (o `.dev` já é assim).
+O HSTS vai com `includeSubDomains`: todo subdomínio de `girotimer.app` passa a abrir só por HTTPS (o `.app` e o `.dev` já são assim, pelos navegadores).
 
 ### Publicar
 
