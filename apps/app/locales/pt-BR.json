@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSBluetoothAlwaysUsageDescription": "O Giro se conecta ao seu cubo ou timer inteligente por Bluetooth para registrar suas resoluções."
+  }
+}

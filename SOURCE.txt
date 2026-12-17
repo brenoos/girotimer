@@ -1,0 +1,21 @@
+Giro 1.0.0, source code
+Commit a6f9cae, 2026-12-17.
+
+Giro's own code is free software under the GPL-3.0 or later: see LICENSE,
+and apps/app/public/third-party.txt for the works it includes. One of them,
+csTimer, is under the GPL-3.0 only, so Giro as a whole, with it, is conveyed
+under the GPL-3.0.
+
+To build it, with Node 22 or later and pnpm (via Corepack):
+
+  corepack enable
+  pnpm install --frozen-lockfile
+  pnpm run build:web    the web app, in apps/app/dist/
+  pnpm run ios          iOS (needs Xcode)
+  pnpm run android      Android (needs Android Studio)
+
+The scramblers (cstimer_module 0.1.5, from npm) and the QiYi smart timer
+protocol are csTimer's (https://github.com/cs0x7f/cstimer), under the GPL-3.0
+only; csTimer's README also grants the additional permission to convey them
+through mobile app stores. The source cstimer_module is compiled from, with
+how to build it, is in vendor/cstimer-0.1.5.

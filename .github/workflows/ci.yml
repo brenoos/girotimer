@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Started by the Release workflow on release-please's pull request, which
+  # GitHub's token can't start by opening it.
+  workflow_dispatch:
+
+# A new push to a pull request cancels the run it makes stale; runs on main
+# always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The whole history, so the check for keys sees every commit.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Turborepo's passes from earlier runs (this branch's, or main's): a task
+      # whose inputs in turbo.json didn't change is not run again. It holds
+      # only the tasks' logs. GitHub keeps what a pull request saves to itself.
+      - uses: actions/cache/restore@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: turbo-${{ runner.os }}-
+      # Metro's transformed files, for the two exports of the web app (test:web
+      # and build:web). Metro goes by each file's contents, but not by what it
+      # doesn't track: the packages, its own settings and Babel's, and the texts
+      # inlined in a file (.sql, .txt, LICENSE). Those start it from nothing.
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/metro-cache
+          key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/app/package.json', 'apps/app/app.json', 'apps/app/*.config.js', 'apps/app/src/**/*.sql', 'apps/app/public/*.txt', 'LICENSE') }}-${{ github.sha }}
+          restore-keys: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/app/package.json', 'apps/app/app.json', 'apps/app/*.config.js', 'apps/app/src/**/*.sql', 'apps/app/public/*.txt', 'LICENSE') }}-
+      - run: pnpm run check:secrets
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      # One task at a time (3 on a computer, turbo.json): each already uses every
+      # core, and together they leave the web app's export too little to finish.
+      - run: pnpm test
+        env:
+          TURBO_CONCURRENCY: 1
+      # Saved even when a check fails, so the next run repeats only what failed:
+      # Turborepo keeps passes, never failures.
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() }}
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
+      - run: pnpm run build:web
+      # Whether this pull request needs a new build in the stores or reaches
+      # the installed apps over the air: written in the job's summary, never a
+      # failure. The pull request's checkout is already merged with its base,
+      # so the comparison is with main as it will be after the merge.
+      - name: Native fingerprint
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base="$RUNNER_TEMP/base"
+          if ! {
+            git worktree add --detach "$base" "$BASE_SHA" &&
+            (
+              cd "$base" &&
+              if [ -f pnpm-lock.yaml ]; then
+                pnpm install --frozen-lockfile
+              else
+                npm ci --no-audit --no-fund
+              fi
+            ) &&
+            node scripts/compare-fingerprint.mjs "$base" > "$RUNNER_TEMP/fingerprint.md"
+          }; then
+            printf '### Native fingerprint\n\nCould not compare: see the "Native fingerprint" step.\n' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/fingerprint.md" >> "$GITHUB_STEP_SUMMARY"

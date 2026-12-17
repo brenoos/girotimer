@@ -1,0 +1,63 @@
+name: EAS Update
+
+# Every merge into main goes over the air to the preview channel: the builds
+# from the `preview` profile (TestFlight and Play's internal testing, the
+# owner's devices only), which use the development Supabase project. Everyone
+# else gets it only when the owner runs the production workflow by hand
+# (eas-update-production.yml, docs/RELEASE.md).
+
+on:
+  push:
+    branches: [main]
+
+# One publish at a time, in the order of the merges; a newer merge waiting
+# replaces an older one still waiting.
+concurrency:
+  group: eas-update-preview
+  cancel-in-progress: false
+
+jobs:
+  token:
+    # Until the owner adds the EXPO_TOKEN secret, the update is skipped, not
+    # failed. A job's `if` can't read secrets, so this job looks for it.
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.look.outputs.present }}
+    steps:
+      - id: look
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No EXPO_TOKEN secret: the update to preview is skipped (docs/RELEASE.md)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  update:
+    needs: token
+    if: needs.token.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      # The commit's title becomes the update's message. It goes through the
+      # environment, never straight into the script.
+      - working-directory: apps/app
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          title="$(printf '%s\n' "$COMMIT_MESSAGE" | head -n 1)"
+          eas update --channel preview --environment preview --message "$title" --non-interactive

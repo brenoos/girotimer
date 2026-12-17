@@ -1,0 +1,1 @@
+{{ .Token }} {{ if eq .RedirectTo "giro://email/pt-BR" }}é o seu código do Giro{{ else }}is your Giro code{{ end }}

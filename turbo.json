@@ -1,0 +1,164 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "cacheMaxAge": "30d",
+  "concurrency": "3",
+  "globalDependencies": ["pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc"],
+  "globalEnv": ["GIRO_TOOLCHAIN"],
+  "globalPassThroughEnv": ["EXPO_NO_DOTENV"],
+  "tasks": {
+    "lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/eslint.config.js",
+        "$TURBO_ROOT$/.prettierrc",
+        "$TURBO_ROOT$/.prettierignore"
+      ],
+      "outputs": []
+    },
+    "giro#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.prettierrc",
+        "$TURBO_ROOT$/.prettierignore",
+        "$TURBO_ROOT$/LICENSE",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/contract/src/**"
+      ],
+      "outputs": []
+    },
+    "//#lint:root": {
+      "inputs": [
+        "scripts/**",
+        "supabase/**",
+        "apps/app/src/**/*.ts",
+        "eslint.config.js",
+        ".prettierrc",
+        ".prettierignore"
+      ],
+      "outputs": []
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "outputs": []
+    },
+    "giro#typecheck": {
+      "dependsOn": ["^typecheck"],
+      "inputs": ["$TURBO_DEFAULT$", "expo-env.d.ts", ".expo/types/**/*.ts"],
+      "outputs": []
+    },
+    "//#typecheck:root": {
+      "inputs": [
+        "supabase/**",
+        "apps/app/src/**/*.ts",
+        "packages/contract/src/**",
+        "tsconfig.json"
+      ],
+      "outputs": []
+    },
+    "test": {
+      "outputs": []
+    },
+    "giro#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/**/*.tsx",
+        "$TURBO_ROOT$/LICENSE",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/scripts/test-inputs.mjs",
+        "$TURBO_ROOT$/scripts/test-inputs.setup.mjs",
+        "$TURBO_ROOT$/turbo.json"
+      ],
+      "outputs": []
+    },
+    "//#test:cube": {
+      "inputs": [
+        "apps/app/src/core/bluetooth/**",
+        "apps/app/src/core/cube/**",
+        "apps/app/src/core/format/**",
+        "apps/app/src/core/replay/**",
+        "apps/app/src/core/scramble/**",
+        "apps/app/src/core/smartCube/**",
+        "scripts/test-inputs.mjs",
+        "scripts/test-inputs.setup.mjs",
+        "tsconfig.json",
+        "turbo.json",
+        "vitest.config.mts"
+      ],
+      "outputs": []
+    },
+    "//#test:supabase": {
+      "inputs": [
+        "supabase/**",
+        "apps/app/src/core/backup/**",
+        "apps/app/src/core/brand/**",
+        "apps/app/src/core/drills/**",
+        "apps/app/src/core/format/**",
+        "apps/app/src/core/scramble/**",
+        "apps/app/src/core/sync/**",
+        "apps/app/src/db/migrations/**",
+        "apps/app/src/i18n/**",
+        "apps/app/src/sync/server.ts",
+        "scripts/test-inputs.mjs",
+        "scripts/test-inputs.setup.mjs",
+        "tsconfig.json",
+        "turbo.json",
+        "vitest.config.mts"
+      ],
+      "outputs": []
+    },
+    "//#test:scripts": {
+      "inputs": [
+        "scripts/**",
+        "!scripts/web-dock.test.mjs",
+        ".github/workflows/backup.yml",
+        ".github/workflows/web-deploy.yml",
+        "supabase/migrations/**",
+        "package.json",
+        ".release-please-manifest.json",
+        "release-please-config.json",
+        "apps/app/app.json",
+        "apps/app/package.json",
+        "apps/app/public/_headers",
+        "apps/app/public/serve.json",
+        "apps/app/public/third-party.txt",
+        "apps/app/src/core/brand/**",
+        "apps/app/src/core/legal/**",
+        "apps/app/src/core/partner.ts",
+        "apps/app/src/i18n/*.json",
+        "apps/app/src/ui/tokens.ts",
+        "tsconfig.json",
+        "turbo.json",
+        "vitest.config.mts"
+      ],
+      "outputs": []
+    },
+    "//#test:repository": {
+      "cache": false,
+      "outputs": []
+    },
+    "//#test:web": {
+      "env": ["CHROME_BIN", "GIRO_CHROME"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!.agents/**",
+        "!.claude/**",
+        "!.githooks/**",
+        "!.github/**",
+        "!*.md",
+        "!docs/**",
+        "!supabase/**",
+        "!apps/server/**",
+        "!vendor/**",
+        "!apps/app/src/**/*.test.ts",
+        "!apps/app/src/AGENTS.md"
+      ],
+      "outputs": []
+    },
+    "build:web": {
+      "cache": false,
+      "env": ["EXPO_NO_DOTENV", "EXPO_PUBLIC_*"],
+      "outputs": ["dist/**"]
+    }
+  }
+}

@@ -1,0 +1,44 @@
+# Cloudflare Pages / Netlify. The same as serve.json (used to serve an export
+# locally, over plain http), which also lets connect-src reach the local
+# account server and leaves out upgrade-insecure-requests: there it would send
+# the page's own files and that server to an https that isn't there.
+# - COOP/COEP: expo-sqlite on web needs cross-origin isolation. require-corp, not
+#   credentialless: Safari doesn't know that one, and the database never opened.
+# - CSP: SQLite compiles WebAssembly ('wasm-unsafe-eval') in a worker started
+#   from a blob; React Native Web writes <style> tags ('unsafe-inline' for
+#   styles only); the share card is drawn to data:/blob: images; accounts talk
+#   to the Supabase project, whose address stays out of git.
+# - Permissions-Policy: Web Bluetooth stays on for smart timers and cubes.
+# - HSTS: https only, for a year, also on subdomains (no preload list yet).
+# - Cache: the page, theme.js and the manifest are checked on every visit;
+#   files with a hash in their name (_expo/static, assets) never change.
+#   Rules add up, so each path gets one Cache-Control only.
+/*
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: same-origin
+  Permissions-Policy: bluetooth=(self), clipboard-write=(self), camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), accelerometer=(), gyroscope=(), magnetometer=()
+
+# Checked on every visit: the service worker, the page (Pages serves
+# /index.html at /), the theme read before the first frame and the manifest.
+/sw.js
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/theme.js
+  Cache-Control: no-cache
+/manifest.json
+  Cache-Control: no-cache
+
+# Named by their content: a new version has new names.
+/_expo/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

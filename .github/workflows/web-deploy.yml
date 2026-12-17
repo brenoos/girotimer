@@ -1,0 +1,120 @@
+name: Web deploy
+
+# Publishes the web app to Cloudflare Pages (direct upload). Every merge into
+# main goes to development (girotimer.dev, the Pages branch `dev`); production
+# (girotimer.com, the Pages branch `main`) only by hand. Each target builds with
+# its own GitHub environment, whose variables carry its own Supabase project:
+# a bundle is never promoted from one to the other (docs/RELEASE.md, "Web").
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to publish main
+        required: true
+        type: choice
+        options: [development, production]
+        default: development
+
+permissions:
+  contents: read
+
+# One publish per target at a time, in order; a newer one waiting replaces an
+# older one still waiting.
+concurrency:
+  group: web-deploy-${{ inputs.target || 'development' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.target || 'development' }}
+      url: ${{ steps.publish.outputs.url }}
+    env:
+      TARGET: ${{ inputs.target || 'development' }}
+      # Only the environment's variables go in the app, never a .env file.
+      EXPO_NO_DOTENV: 1
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_KEY }}
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::The web is published from main only."
+          exit 1
+      # Until the owner adds the Cloudflare secrets, a merge skips the publish
+      # instead of failing; asked for by hand, it fails. No value is printed.
+      - name: Check the token
+        id: token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$PAGES_PROJECT" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          message="The $TARGET environment has no CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_PAGES_PROJECT (docs/RELEASE.md, \"Web\")."
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "::error::$message"
+            exit 1
+          fi
+          echo "::notice::$message The web publish is skipped."
+          echo "$message The web publish is skipped." >> "$GITHUB_STEP_SUMMARY"
+          echo "present=false" >> "$GITHUB_OUTPUT"
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - if: steps.token.outputs.present == 'true'
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.token.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.token.outputs.present == 'true'
+        run: pnpm run build:web
+      # Nothing secret in the files, and the Supabase project is this
+      # environment's own, and the only one.
+      - name: Check the built app
+        if: steps.token.outputs.present == 'true'
+        run: |
+          node scripts/check-secrets.mjs --dist
+          node scripts/check-web-supabase.mjs apps/app/dist
+      - name: Publish
+        id: publish
+        if: steps.token.outputs.present == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          set -o pipefail
+          if [ "$TARGET" = "production" ]; then
+            branch=main
+            site=https://girotimer.com
+          else
+            branch=dev
+            site=https://girotimer.dev
+          fi
+          pnpm dlx wrangler@4.175.0 pages deploy apps/app/dist \
+            --project-name "$PAGES_PROJECT" \
+            --branch "$branch" \
+            --commit-hash "$GITHUB_SHA" \
+            | tee "$RUNNER_TEMP/wrangler.log"
+          deployment="$(grep -Eo 'https://[A-Za-z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/wrangler.log" | tail -n 1 || true)"
+          echo "url=$site" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Web published to $TARGET"
+            echo
+            echo "- Site: $site"
+            echo "- This deployment: ${deployment:-see the Publish step's log}"
+            echo "- Pages branch: \`$branch\`"
+            echo "- Commit: \`$GITHUB_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"

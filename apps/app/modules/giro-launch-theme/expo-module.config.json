@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["GiroLaunchThemeModule"],
+    "appDelegateSubscribers": ["GiroLaunchThemeSubscriber"]
+  },
+  "android": {
+    "modules": ["app.giro.launchtheme.GiroLaunchThemeModule"]
+  }
+}

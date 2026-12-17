@@ -1,0 +1,70 @@
+name: EAS Update (production)
+
+# Sends main over the air to everyone: the builds from the `production`
+# profile (App Store and Google Play). Only by hand, never on a merge: a merge
+# goes to the preview channel (eas-update.yml). The bundle is made here with
+# the production environment, whose Supabase project is production's own; one
+# made for preview carries the development project and is never promoted
+# (docs/RELEASE.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: What changes, for the update's history (the version is added before it)
+        required: true
+        type: string
+
+concurrency:
+  group: eas-update-production
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production is published from main only."
+          exit 1
+      - name: Check the token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::No EXPO_TOKEN secret (docs/RELEASE.md)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      # Production must have a Supabase project of its own. The files stay in
+      # the runner's temporary folder, and no value is printed.
+      - name: Production is not the development project
+        working-directory: apps/app
+        run: |
+          eas env:pull production --path "$RUNNER_TEMP/production.env" --non-interactive > /dev/null
+          eas env:pull preview --path "$RUNNER_TEMP/preview.env" --non-interactive > /dev/null
+          node ../../scripts/check-environments.mjs "$RUNNER_TEMP/production.env" "$RUNNER_TEMP/preview.env"
+          rm -f "$RUNNER_TEMP/production.env" "$RUNNER_TEMP/preview.env"
+      # The message goes through the environment, never straight into the script.
+      # The version comes from apps/app/package.json, written by release-please.
+      - working-directory: apps/app
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          eas update --channel production --environment production --message "$version: $MESSAGE" --non-interactive
+          echo "Published \`$GITHUB_SHA\` to the production channel: $version: $MESSAGE" >> "$GITHUB_STEP_SUMMARY"

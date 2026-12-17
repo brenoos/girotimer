@@ -1,0 +1,65 @@
+name: Release
+
+# Keeps one pull request open that raises Giro's version by semver, from the
+# titles of the pull requests merged since the last release (Conventional
+# Commits: fix → patch, feat → minor, a "!" → major). It writes the version
+# to package.json, apps/app/package.json and apps/app/app.json (what About and
+# the stores show) and the CHANGELOG. Merging it, which only the owner does,
+# tags v<version>: the store release starts from that commit
+# (docs/RELEASE.md). Configuration: release-please-config.json.
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - name: Summary
+        env:
+          RELEASED: ${{ steps.release.outputs.release_created }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          if [ "$RELEASED" = "true" ]; then
+            echo "Tagged \`$TAG\`: build it for the stores from this commit (docs/RELEASE.md)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # A pull request opened or updated with GITHUB_TOKEN starts no workflow,
+      # so the release pull request would never get the `check` the ruleset
+      # requires. A workflow_dispatch does start one, on the branch's commit.
+      # release-please labels its open pull request "autorelease: pending"; its
+      # branch name depends on the configuration, so it is found by the label,
+      # through the list of pull requests (the search behind `gh pr list
+      # --label` can miss one opened a second ago). The action's own output
+      # comes first when it has just opened or updated it.
+      - name: Check the release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PULL_REQUEST: ${{ steps.release.outputs.pr }}
+        run: |
+          branch=""
+          if [ -n "$PULL_REQUEST" ]; then
+            branch=$(printf '%s' "$PULL_REQUEST" | jq -r '.headBranchName // empty')
+          fi
+          if [ -z "$branch" ]; then
+            branch=$(gh api "repos/$GH_REPO/pulls?state=open&per_page=100" \
+              --jq '[.[] | select(any(.labels[]; .name == "autorelease: pending"))][0].head.ref // empty')
+          fi
+          if [ -n "$branch" ]; then
+            gh workflow run ci.yml --ref "$branch"
+            echo "Started CI on the release pull request (\`$branch\`)." >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -1,0 +1,238 @@
+name: Database backup
+# Which copy, in the list of runs: the fallback looks for the last of prod.
+run-name: Backup of ${{ inputs.source || 'prod' }}
+
+# A copy of the Supabase database, kept in Cloudflare R2: the Free plan has no
+# backups of its own. Every day for production; by hand for production or
+# development. Each copy is restored into a throwaway Postgres and checked
+# before the run goes green (docs/SUPABASE.md, "Backup").
+#
+# The daily copy is started at 07:17 UTC (04:17 in Brasília, after the daily
+# cleanup at 04:30 UTC) by a Cloudflare Worker, scripts/backup/schedule-worker.mjs,
+# as Run workflow does by hand: GitHub's own schedule runs hours late, or not
+# at all, when GitHub is busy.
+
+on:
+  schedule:
+    # The fallback, six hours later: it backs up only if the Worker's copy
+    # isn't there (the `due` job), and says so.
+    - cron: '17 13 * * *'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Which database to copy
+        type: choice
+        options: [prod, dev]
+        default: prod
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-${{ inputs.source || 'prod' }}
+  cancel-in-progress: false
+
+env:
+  # The tools must be as new as the database (Postgres 17 on Supabase), and the
+  # same image is the throwaway database the copy is restored into.
+  POSTGRES_IMAGE: postgres:17
+  # prod or dev, and nothing else: it chooses the secret and the folder in R2.
+  # An address is never typed into a run.
+  SOURCE: ${{ inputs.source || 'prod' }}
+
+jobs:
+  # A copy by hand always runs. One from the schedule only if no copy of
+  # production worked in the hours before: the Worker's, normally.
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      backup: ${{ steps.decide.outputs.backup }}
+    steps:
+      - name: Decide
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != schedule ]; then
+            echo "backup=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          since="$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          recent="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow backup.yml \
+            --status success --created ">=$since" --limit 20 \
+            --json displayTitle --jq '[.[] | select(.displayTitle == "Backup of prod")] | length')"
+          if [ "$recent" -gt 0 ]; then
+            echo "backup=false" >> "$GITHUB_OUTPUT"
+            echo "Production was backed up in the last 20 hours: nothing to do." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "backup=true" >> "$GITHUB_OUTPUT"
+          message="No copy of production in the last 20 hours: the Cloudflare Worker didn't start one. Check its logs and its GITHUB_TOKEN (docs/SUPABASE.md, \"Backup\")."
+          echo "::warning::$message"
+          printf '> [!WARNING]\n> %s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+
+  backup:
+    needs: due
+    if: ${{ needs.due.outputs.backup == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # PROD_DB_URL lives in the `production` environment, which only runs from
+    # main; DEV_DB_URL in `development` (or in the repository's secrets).
+    environment: ${{ inputs.source == 'dev' && 'development' || 'production' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # A run without its secrets fails and says which are missing: a backup
+      # that is skipped looks the same as one that worked.
+      - name: Check secrets
+        env:
+          PROD_DB_URL: ${{ secrets.PROD_DB_URL }}
+          DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          case "$SOURCE" in
+            prod) database_secret=PROD_DB_URL ;;
+            dev) database_secret=DEV_DB_URL ;;
+            *) echo "::error::Unknown source." && exit 1 ;;
+          esac
+          missing=()
+          for name in "$database_secret" R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do
+            if [ -z "${!name}" ]; then missing+=("$name"); fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            {
+              echo "### No backup: secrets missing"
+              echo
+              printf -- '- `%s`\n' "${missing[@]}"
+              echo
+              echo "See docs/SUPABASE.md, \"Backup\"."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Missing secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Dump
+        id: dump
+        env:
+          PROD_DB_URL: ${{ secrets.PROD_DB_URL }}
+          DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
+        run: |
+          case "$SOURCE" in
+            prod) export SOURCE_DATABASE_URL="$PROD_DB_URL" ;;
+            dev) export SOURCE_DATABASE_URL="$DEV_DB_URL" ;;
+          esac
+          name="giro-$SOURCE-$(date -u +%Y%m%dT%H%M%SZ)"
+          folder="$RUNNER_TEMP/$name"
+          mkdir -p "$folder"
+          # The address goes in by the environment, never on a command line.
+          docker run --rm --network host --env SOURCE_DATABASE_URL \
+            --volume "$PWD/scripts/backup:/scripts:ro" --volume "$folder:/backup" \
+            "$POSTGRES_IMAGE" bash /scripts/dump.sh /backup
+          tar --create --file "$RUNNER_TEMP/$name.tar" --directory "$RUNNER_TEMP" "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "folder=$folder" >> "$GITHUB_OUTPUT"
+          echo "archive=$RUNNER_TEMP/$name.tar" >> "$GITHUB_OUTPUT"
+
+      # Kept before it is judged: a copy that fails a check below is still the
+      # only copy of that day.
+      - name: Upload to R2
+        id: upload
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          # Only the checksums R2 has always taken.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          ARCHIVE: ${{ steps.dump.outputs.archive }}
+          NAME: ${{ steps.dump.outputs.name }}
+        run: |
+          endpoint="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          key="$SOURCE/$NAME.tar"
+          aws s3 cp "$ARCHIVE" "s3://$R2_BUCKET/$key" --endpoint-url "$endpoint" --only-show-errors
+          size="$(stat --format=%s "$ARCHIVE")"
+          stored="$(aws s3api head-object --bucket "$R2_BUCKET" --key "$key" \
+            --endpoint-url "$endpoint" --query ContentLength --output text)"
+          if [ "$stored" != "$size" ] || [ "$size" -eq 0 ]; then
+            echo "::error::R2 has $stored bytes of $key and the copy has $size."
+            exit 1
+          fi
+          {
+            echo "### Backup of $SOURCE"
+            echo
+            echo "\`$key\`, $size bytes, in R2."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Restore into a throwaway Postgres
+        id: restore
+        env:
+          FOLDER: ${{ steps.dump.outputs.folder }}
+          # No password: it listens only inside this runner, and is gone with it.
+          TARGET_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+        run: |
+          docker run --detach --name restored --publish 127.0.0.1:5432:5432 \
+            --env POSTGRES_HOST_AUTH_METHOD=trust "$POSTGRES_IMAGE" > /dev/null
+          ready=false
+          for attempt in $(seq 1 30); do
+            # Twice in a row: the image restarts Postgres once while it sets up.
+            if docker exec restored pg_isready --username postgres --host 127.0.0.1 > /dev/null 2>&1 &&
+              sleep 2 &&
+              docker exec restored pg_isready --username postgres --host 127.0.0.1 > /dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            echo "::error::The throwaway Postgres did not start (attempt $attempt)."
+            exit 1
+          fi
+          docker run --rm --network host --env TARGET_DATABASE_URL \
+            --volume "$PWD/scripts/backup:/scripts:ro" --volume "$FOLDER:/backup:ro" \
+            "$POSTGRES_IMAGE" bash /scripts/restore.sh /backup
+          docker run --rm --network host --env TARGET_DATABASE_URL \
+            --volume "$PWD/scripts/backup:/scripts:ro" \
+            "$POSTGRES_IMAGE" bash /scripts/inspect.sh > "$RUNNER_TEMP/facts.json"
+
+      # Both checks run whenever there is a dump, also after a restore that
+      # failed: then they fail too, saying what is missing.
+      - name: Check structure
+        if: ${{ !cancelled() && steps.dump.outcome == 'success' }}
+        env:
+          FOLDER: ${{ steps.dump.outputs.folder }}
+        run: node scripts/backup/check.mjs structure "$FOLDER" "$RUNNER_TEMP/facts.json"
+
+      - name: Compare rows with the source
+        if: ${{ !cancelled() && steps.dump.outcome == 'success' }}
+        env:
+          FOLDER: ${{ steps.dump.outputs.folder }}
+        run: node scripts/backup/check.mjs counts "$FOLDER" "$RUNNER_TEMP/facts.json"
+
+      # The bucket's lifecycle rule deletes them; this only notices when it
+      # doesn't, since the privacy policy says for how long they are kept.
+      - name: Check that old copies are gone
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$SOURCE/" \
+            --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" \
+            --query 'Contents[].{Key: Key, LastModified: LastModified}' --output json \
+            > "$RUNNER_TEMP/copies.json"
+          node scripts/backup/check.mjs retention "$RUNNER_TEMP/copies.json"

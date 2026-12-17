@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "baf33ae112cdeaa87800cafb7f41867c3cb36e03",
+  "pull-request-title-pattern": "chore: release ${version}",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "giro",
+      "include-component-in-tag": false,
+      "changelog-path": "CHANGELOG.md",
+      "release-as": "1.0.0",
+      "extra-files": [
+        { "type": "json", "path": "apps/app/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "apps/app/app.json", "jsonpath": "$.expo.version" }
+      ]
+    }
+  }
+}

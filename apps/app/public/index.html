@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="description"
+      content="Giro: a speedcubing timer with WCA averages, statistics, training and smart cubes."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F3F4F2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <title>%WEB_TITLE%</title>
+    <script src="/theme.js"></script>
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background-color: #f3f4f2;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background-color: #000000;
+        }
+      }
+      /* A theme chosen in the app wins over the system's (theme.js). */
+      html[data-theme='light'],
+      html[data-theme='light'] body {
+        background-color: #f3f4f2;
+        color-scheme: light;
+      }
+      html[data-theme='dark'],
+      html[data-theme='dark'] body {
+        background-color: #000000;
+        color-scheme: dark;
+      }
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* Scrollbars stay out of sight until the pointer is over what they
+         scroll; then a thin one appears (color set by ThemeSync). Wheel,
+         trackpad and keyboard scroll as always. */
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+      }
+      *:hover {
+        scrollbar-color: var(--giro-scrollbar, #888) transparent;
+      }
+      /* Keyboard focus: a ring in the theme's ink color (set by ThemeSync)
+         around anything clickable, only while moving with Tab
+         (src/ui/keyboardNavigation.web.ts): after a click, pressing a
+         shortcut must not ring what was clicked. Text fields draw their own. */
+      :is(
+        [role='button'],
+        [role='radio'],
+        [role='tab'],
+        [role='link'],
+        [role='checkbox'],
+        [role='switch'],
+        [role='combobox'],
+        a
+      ):focus-visible {
+        outline: none;
+      }
+      [data-tab-navigation]
+        :is(
+          [role='button'],
+          [role='radio'],
+          [role='tab'],
+          [role='link'],
+          [role='checkbox'],
+          [role='switch'],
+          [role='combobox'],
+          a
+        ):focus-visible {
+        outline: 2px solid var(--giro-focus, #000);
+        outline-offset: 2px;
+      }
+      /* A session or theme change: colors settle instead of jumping
+         (ThemeSync adds the class for a moment). */
+      .giro-recolor,
+      .giro-recolor * {
+        transition-property: color, background-color, border-color, fill, stroke !important;
+        transition-duration: var(--giro-recolor, 320ms) !important;
+        transition-timing-function: ease !important;
+        transition-delay: 0s !important;
+      }
+      /* Reduce motion: CSS transitions and animations end at once
+         (Reanimated follows the same setting on its own). */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0s !important;
+          animation-duration: 0s !important;
+        }
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Giro needs JavaScript to run.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+dist
+.turbo
+apps/app/dist
+apps/app/src/db/migrations
+apps/app/public/sw.js
+apps/app/.expo
+apps/app/ios
+apps/app/android
+pnpm-lock.yaml
+supabase/templates
+.agents
+skills-lock.json
+vendor
+apps/app/app.json
+CHANGELOG.md
