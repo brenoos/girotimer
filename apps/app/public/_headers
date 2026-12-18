@@ -10,8 +10,12 @@
 #   to the Supabase project, whose address stays out of git.
 # - Permissions-Policy: Web Bluetooth stays on for smart timers and cubes.
 # - HSTS: https only, for a year, also on subdomains (no preload list yet).
-# - Cache: the page, theme.js and the manifest are checked on every visit;
-#   files with a hash in their name (_expo/static, assets) never change.
+# - Cache: the page, its two small scripts and the manifest are checked on
+#   every visit (on girotimer.app the zone's Browser Cache TTL still gives the
+#   .js ones 4 hours); files with a hash in their name (_expo/static, assets)
+#   never change. A file missing there is a 404 (their 404.html), which Pages
+#   sends with no-store: without it Pages would answer with the page and a 200,
+#   and the rule below would keep that page as the file for a year.
 #   Rules add up, so each path gets one Cache-Control only.
 /*
   Cross-Origin-Embedder-Policy: require-corp
@@ -25,7 +29,8 @@
   Permissions-Policy: bluetooth=(self), clipboard-write=(self), camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), accelerometer=(), gyroscope=(), magnetometer=()
 
 # Checked on every visit: the service worker, the page (Pages serves
-# /index.html at /), the theme read before the first frame and the manifest.
+# /index.html at /), the theme read before the first frame, what reloads a page
+# whose code didn't come, and the manifest.
 /sw.js
   Cache-Control: no-cache
 /
@@ -33,6 +38,8 @@
 /index.html
   Cache-Control: no-cache
 /theme.js
+  Cache-Control: no-cache
+/missing-code.js
   Cache-Control: no-cache
 /manifest.json
   Cache-Control: no-cache

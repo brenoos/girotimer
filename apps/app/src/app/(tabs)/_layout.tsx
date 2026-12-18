@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { useFocusMode } from '@/state/focus';
@@ -27,10 +26,9 @@ export default function TabsLayout() {
   // Wide web and tablets: one desk with everything on screen instead of
   // tabs. The tab routes still decide what the desk's ledger shows.
   if (onDesk) {
-    // A tablet is touched: a touch anywhere on the desk stops a solve.
-    return Platform.OS === 'web' ? (
-      <Desk />
-    ) : (
+    // A touch or a click anywhere on the desk stops a solve, not only on the
+    // number: a tablet, a browser with a touch screen, a mouse.
+    return (
       <>
         <Desk />
         <TimerSurface host="tabs" />

@@ -43,6 +43,12 @@ export type Link = {
 export type Transport = {
   availability: () => Promise<BluetoothAvailability>;
   /**
+   * Tells each change of the availability (Bluetooth turned on or off, the permission
+   * answered) until the returned stop is called, so a screen never waits for the app to
+   * leave and come back to see it. Where the platform doesn't tell, it is left out.
+   */
+  watchAvailability?: (onChange: (availability: BluetoothAvailability) => void) => () => void;
+  /**
    * Native: scans and reports each device found until the returned stop is
    * called, again if it advertises more than it had. Web: opens the browser's chooser (must follow a tap) and reports
    * the one picked.

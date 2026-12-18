@@ -20,7 +20,8 @@ import {
 import { groupByDay, type DayItem, type DayName } from '@/core/history/days';
 import { singleMarks } from '@/core/stats/marks';
 import { useActiveSession, useDatabase, useRepository } from '@/db/DatabaseProvider';
-import { listedSolve, sessions, solves, type ListedSolve } from '@/db/schema';
+import { sessions, type ListedSolve } from '@/db/schema';
+import { useSessionSolves } from '@/db/useSessionSolves';
 import { usePreferences } from '@/state/preferences';
 import { useUndo } from '@/state/undo';
 import { Button } from '@/ui/components/Button';
@@ -40,6 +41,7 @@ import { maximumContentWidth, motion, space } from '@/ui/tokens';
 import { highlighted, type PressState } from '@/ui/press';
 import { useDocumentTitle } from '@/ui/documentTitle';
 import { useToday } from '@/ui/useToday';
+import { MANY_ROWS, whileWorking } from '@/ui/working';
 
 /** Space between cards; the page margin is the column's own padding. */
 const GUTTER = space.sm;
@@ -102,14 +104,8 @@ export function TimesView({ layout, wide = false }: { layout: 'page' | 'panel'; 
   const scroll = useRef({ offset: 0, viewport: 0, content: 0 });
   const followEnd = useRef(false);
 
-  const { data } = useLiveQuery(
-    database
-      .select(listedSolve)
-      .from(solves)
-      .where(eq(solves.sessionId, session.id))
-      .orderBy(desc(solves.createdAt)),
-    [session.id],
-  );
+  // Oldest first; `filterSolves` puts them in the order chosen.
+  const { data } = useSessionSolves(session.id);
   const { data: allSessions } = useLiveQuery(
     database
       .select()
@@ -185,28 +181,54 @@ export function TimesView({ layout, wide = false }: { layout: 'page' | 'panel'; 
     if (barMeasured) followEnd.current = false;
   }, [selecting, barHeight, barMeasured, reduceMotion]);
 
+  /** What a change of `count` solves says while it works; nothing when it's quick. */
+  const saying = (count: number, key: string, options: Record<string, unknown> = {}) =>
+    count >= MANY_ROWS ? translate(key, { ...options, count }) : null;
+
   const removeSelected = async () => {
-    const deleted = await repository.deleteSolves(selectedIds);
+    const deleted = await whileWorking(saying(selectedIds.length, 'times.deleting'), () =>
+      repository.deleteSolves(selectedIds),
+    );
     stopSelecting();
     if (deleted.length > 0) {
       showUndo(
         translate('times.deletedMany', { count: deleted.length }),
-        () => void repository.restoreSolves(deleted),
+        () =>
+          void whileWorking(saying(deleted.length, 'times.restoring'), () =>
+            repository.restoreSolves(deleted),
+          ),
       );
     }
+  };
+
+  /** The session chosen in the sheet: the solves move once it's gone, with the bar in sight. */
+  const moveTo = useRef<string | null>(null);
+  const chooseTarget = (targetId: string) => {
+    moveTo.current = targetId;
+    setSheet(null);
+  };
+  const moveChosen = () => {
+    const targetId = moveTo.current;
+    moveTo.current = null;
+    if (targetId !== null) void moveSelected(targetId);
   };
 
   const moveSelected = async (targetId: string) => {
     const target = otherSessions.find((other) => other.id === targetId);
     if (!target) return;
-    const places = await repository.moveSolves(selectedIds, targetId);
-    setSheet(null);
+    const places = await whileWorking(
+      saying(selectedIds.length, 'times.moving', { session: target.name }),
+      () => repository.moveSolves(selectedIds, targetId),
+    );
     stopSelecting();
     const count = Object.keys(places).length;
     if (count > 0) {
       showUndo(
         translate('times.moved', { count, session: target.name }),
-        () => void repository.returnSolves(places),
+        () =>
+          void whileWorking(saying(count, 'times.movingBack'), () =>
+            repository.returnSolves(places),
+          ),
       );
     }
   };
@@ -433,6 +455,7 @@ export function TimesView({ layout, wide = false }: { layout: 'page' | 'panel'; 
         visible={sheet === 'move'}
         title={translate('times.moveTitle', { count: selectedIds.length })}
         onClose={() => setSheet(null)}
+        onClosed={moveChosen}
       >
         {otherSessions.length > 0 ? (
           <OptionList
@@ -442,7 +465,7 @@ export function TimesView({ layout, wide = false }: { layout: 'page' | 'panel'; 
               label: other.name,
               detail: translate(`puzzles.${other.puzzle}`, { defaultValue: other.puzzle }),
               leading: <StickerDot color={other.color} size={12} />,
-              onPress: () => void moveSelected(other.id),
+              onPress: () => chooseTarget(other.id),
             }))}
           />
         ) : (

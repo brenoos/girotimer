@@ -1,7 +1,8 @@
 // The web app's headers are written twice: public/_headers for Cloudflare
 // Pages and public/serve.json to serve an export locally. They must say the
 // same, apart from what only plain http on this computer needs.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -79,6 +80,9 @@ describe('the web headers', () => {
       'Cross-Origin-Embedder-Policy': 'require-corp',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+      // A page sent in place of code then fails to load as a script, which
+      // public/missing-code.js hears, instead of running as broken code.
+      'X-Content-Type-Options': 'nosniff',
     });
     const policy = directives(everywhere['Content-Security-Policy'] ?? '');
     expect(policy['frame-src']).toBe("'none'");
@@ -86,7 +90,14 @@ describe('the web headers', () => {
   });
 
   it('check the page on every visit and keep hashed files for a year', () => {
-    for (const file of ['/', '/index.html', '/sw.js', '/theme.js', '/manifest.json']) {
+    for (const file of [
+      '/',
+      '/index.html',
+      '/sw.js',
+      '/theme.js',
+      '/missing-code.js',
+      '/manifest.json',
+    ]) {
       expect(pages[file]).toEqual({ 'Cache-Control': 'no-cache' });
     }
     for (const folder of ['/_expo/static/*', '/assets/*']) {
@@ -94,11 +105,56 @@ describe('the web headers', () => {
     }
     // Rules add up on Pages: a second Cache-Control would be joined to the first.
     expect(everywhere['Cache-Control']).toBeUndefined();
-    expect(served('/{index.html,sw.js,theme.js,manifest.json}')).toEqual({
+    expect(served('/{index.html,sw.js,theme.js,missing-code.js,manifest.json}')).toEqual({
       'Cache-Control': 'no-cache',
     });
     expect(served('/{_expo/static,assets}/**')).toEqual({
       'Cache-Control': 'public, max-age=31536000, immutable',
     });
+  });
+
+  // Pages answers a missing file with the page and a 200 unless a 404.html is
+  // in its folder or one above: kept for a year, the page would be the file
+  // (the blank screen of 17/12/2026). Its 404 goes out with no-store.
+  it('answer a missing hashed file with a 404, never with the page', () => {
+    const kept = Object.entries(pages)
+      .filter(([, headers]) => headers['Cache-Control']?.includes('immutable'))
+      .map(([rule]) => rule);
+    expect(kept.length).toBeGreaterThan(0);
+    for (const rule of kept) {
+      expect(rule).toMatch(/^\/[^*]+\/\*$/);
+      const folders = rule.slice(1, -2).split('/');
+      const pagesAbove = folders.map((folder, index) =>
+        path.join(PUBLIC, ...folders.slice(0, index), folder, '404.html'),
+      );
+      expect(
+        pagesAbove.some((file) => existsSync(file)),
+        rule,
+      ).toBe(true);
+    }
+    // At the root it would answer every route of the app with a 404.
+    expect(existsSync(path.join(PUBLIC, '404.html'))).toBe(false);
+    // Locally the same folders give a 404 (only the others get the page).
+    expect(serve.rewrites).toEqual([
+      { source: '/!(_expo|assets){,/**}', destination: '/index.html' },
+    ]);
+  });
+
+  it('keep the 404 pages out of the precache, and the page reloading when its code fails', () => {
+    /** @type {{ globIgnores: string[], dontCacheBustURLsMatching?: RegExp, inlineWorkboxRuntime?: boolean }} */
+    const workbox = createRequire(import.meta.url)('../apps/app/workbox-config.js');
+    for (const folder of ['_expo', 'assets']) {
+      expect(existsSync(path.join(PUBLIC, folder, '404.html'))).toBe(true);
+      expect(workbox.globIgnores).toContain(`${folder}/404.html`);
+    }
+    // Every file is installed from the site, never from the browser's copy
+    // (which may be a page kept in its place), and no file of Workbox's own
+    // sits at the root, where no 404 page can be.
+    expect(workbox.dontCacheBustURLsMatching).toBeUndefined();
+    expect(workbox.inlineWorkboxRuntime).toBe(true);
+    // Before the app's code, and not deferred: it listens for that code failing.
+    const page = readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+    expect(page).toContain('<script src="/missing-code.js"></script>');
+    expect(page.indexOf('/missing-code.js')).toBeLessThan(page.indexOf('</head>'));
   });
 });

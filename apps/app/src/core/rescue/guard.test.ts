@@ -53,10 +53,46 @@ const deleteStorage = () => {
   files = false;
 };
 
+/**
+ * What Chrome does (Clear-Site-Data, "Clear site data"): the files are gone,
+ * but SQLite goes on reading and writing through the ones it had open.
+ */
+const deleteFiles = () => {
+  files = false;
+};
+
 describe('telling whether the database is gone', () => {
-  it('does nothing while it can be read', async () => {
+  it('does nothing while it is there', async () => {
     expect(await guard.check()).toBe(false);
+    await guard.remember();
+    expect(await guard.check()).toBe(false);
+    expect(guard.lost()).toBe(false);
+    expect(restarts).toBe(0);
+  });
+
+  it('knows it is gone when its files are, though it still reads', async () => {
+    await guard.remember();
+    deleteFiles();
+    expect(await guard.check()).toBe(true);
+    expect(aside).toEqual([{ copy: database(1), solves: [], attempts: 0 }]);
+    expect(restarts).toBe(1);
+  });
+
+  it('notices it when the next copy finds no files', async () => {
+    guard.saved({ id: 'in the copy' });
+    await guard.remember();
+    deleteFiles();
+    guard.saved({ id: 'after it' });
+    await guard.remember();
+    expect(aside).toEqual([{ copy: database(1), solves: [{ id: 'after it' }], attempts: 0 }]);
+    expect(restarts).toBe(1);
+  });
+
+  it('does nothing while it reads, if its files were never seen', async () => {
+    // Kept somewhere it doesn't look (another version of expo-sqlite): never a loop of reloads.
     files = false;
+    expect(await guard.check()).toBe(false);
+    await guard.remember();
     expect(await guard.check()).toBe(false);
     expect(restarts).toBe(0);
   });
@@ -136,6 +172,8 @@ describe('rescuing', () => {
     deleteStorage();
     expect(await guard.check()).toBe(true);
     expect(restarts).toBe(0);
+    // Until it starts over, nothing else may reload the page.
+    expect(guard.lost()).toBe(true);
     busy = false;
     guard.unsaved({ id: 'the one that ended' });
     await guard.check();

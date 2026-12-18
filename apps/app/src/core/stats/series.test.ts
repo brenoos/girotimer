@@ -52,3 +52,20 @@ describe('histogram', () => {
     expect(histogram([DNF], 4)).toEqual([]);
   });
 });
+
+describe('a history of 130 thousand solves (csTimer)', () => {
+  const count = 130_000;
+  const solves = Array.from({ length: count }, (_, index) => ok(8_000 + ((index * 7_919) % 9_000)));
+  const values = solves.map((solve) => solve.timeMs);
+
+  it('draws the histogram', () => {
+    const bins = histogram([...values, DNF], 30);
+    expect(bins.reduce((sum, bin) => sum + bin.count, 0)).toBe(count);
+    expect(bins[0]!.from).toBe(8_000);
+  });
+
+  it('draws the trend and the median', () => {
+    expect(rollingAverages(solves, 5)).toHaveLength(count);
+    expect(median(values)).toBe(12_500);
+  });
+});

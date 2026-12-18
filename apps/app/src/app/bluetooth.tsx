@@ -45,11 +45,15 @@ export default function BluetoothScreen() {
 
   useEffect(() => {
     void useDevice.getState().checkAvailability();
-    // Back from the system's settings (Bluetooth, Location, a permission), look again.
+    // Bluetooth turned on from Control Center or the notification shade, or the
+    // permission answered: the search shows without leaving the screen.
+    const stopWatching = useDevice.getState().watchAvailability();
+    // Back from the system's settings (Location, a permission), look again.
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') void useDevice.getState().checkAvailability();
     });
     return () => {
+      stopWatching();
       subscription.remove();
       useDevice.getState().stopSearch();
     };

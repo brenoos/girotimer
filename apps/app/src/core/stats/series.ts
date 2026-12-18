@@ -42,8 +42,15 @@ export type Bin = { from: number; to: number; count: number };
 export function histogram(values: readonly number[], bins: number): Bin[] {
   const finite = values.filter((value) => value !== DNF && Number.isFinite(value));
   if (finite.length === 0 || bins < 1) return [];
-  const low = Math.min(...finite);
-  const high = finite.length >= 20 ? quantile(finite, 0.95)! : Math.max(...finite);
+  // A loop, not Math.min(...finite): a history imported from csTimer can have
+  // more values than a call takes arguments.
+  let low = Infinity;
+  let slowest = -Infinity;
+  for (const value of finite) {
+    if (value < low) low = value;
+    if (value > slowest) slowest = value;
+  }
+  const high = finite.length >= 20 ? quantile(finite, 0.95)! : slowest;
   if (high === low) return [{ from: low, to: high, count: finite.length }];
 
   const width = (high - low) / bins;

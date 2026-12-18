@@ -18,8 +18,12 @@ const cubeTests = ['cube', 'scramble', 'smartCube'].map(
 );
 /** Scripts' tests that run git on a repository: what git reads can't be listed, so never cached. */
 const repositoryTests = ['scripts/check-secrets.test.mjs', 'scripts/make-source.test.mjs'];
-/** Exports the web app and opens it in Chrome. */
-const webTests = ['scripts/web-dock.test.mjs'];
+/** Open the web app in Chrome, exported once for all of them (`web-export.setup.mjs`). */
+const webTests = [
+  'scripts/web-dock.test.mjs',
+  'scripts/web-start.test.mjs',
+  'scripts/web-timer.test.mjs',
+];
 
 // One project per Turborepo task (`test:<name>` in turbo.json), so that a
 // change reruns only the tests it can affect. The app's own are in apps/app.
@@ -53,7 +57,14 @@ export default defineConfig({
         },
       },
       { test: { name: 'repository', include: repositoryTests, testTimeout: 20_000 } },
-      { test: { name: 'web', include: webTests, testTimeout: 20_000 } },
+      {
+        test: {
+          name: 'web',
+          include: webTests,
+          globalSetup: ['scripts/web-export.setup.mjs'],
+          testTimeout: 20_000,
+        },
+      },
     ],
   },
 });

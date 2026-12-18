@@ -20,7 +20,7 @@ import { useNotice } from '@/state/notice';
 import { useDevice } from '@/state/device';
 import { useOpening } from '@/state/opening';
 import { AccountSync } from '@/sync/AccountSync';
-import { useAppUpdate, useReloadForMissingCode } from '@/ui/appUpdate';
+import { announceStart, useAppUpdate, useReloadForMissingCode } from '@/ui/appUpdate';
 import { ConfirmHost } from '@/ui/components/ConfirmHost';
 import { FailureScreen } from '@/ui/components/FailureScreen';
 import { NoticeHost } from '@/ui/components/NoticeHost';
@@ -35,6 +35,8 @@ import { ThemeSync } from '@/ui/ThemeSync';
 import { useMayLieDown } from '@/ui/turning';
 
 void SplashScreen.preventAutoHideAsync();
+// This file's own code arrived: from here a file that fails is the app's to handle.
+announceStart();
 
 // A modal route opened directly (a link, a reload) still has the app under
 // it, so closing it lands on the tabs and the web overlay dims the real page.

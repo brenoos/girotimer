@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, useWindowDimensions, View } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { ActivityIndicator, Platform, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, withUnistyles } from 'react-native-unistyles';
 
 import { ImportError, parseImport } from '@/core/backup';
 
@@ -37,6 +37,9 @@ import { StoreLinks } from '@/ui/components/StoreLinks';
 import { SHELF_MIN_WIDTH } from '@/ui/desk/widths';
 import { useDocumentTitle } from '@/ui/documentTitle';
 import { hasKeyboard } from '@/ui/keyboard';
+import { afterPaint, MANY_ROWS } from '@/ui/working';
+
+const Working = withUnistyles(ActivityIndicator, (theme) => ({ color: theme.colors.graphite }));
 
 export default function SettingsScreen() {
   const { t: translate } = useTranslation();
@@ -77,23 +80,50 @@ export default function SettingsScreen() {
   const accountStatus = useAccountStatus();
   const device = useDeviceSummary();
   const { version } = appVersion();
-  /** Outcome of the last export or import, shown under the data actions. */
-  const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
+  /**
+   * Outcome of the last export or import, shown under the data actions; while
+   * one is under way, what it's doing.
+   */
+  const [status, setStatus] = useState<{ text: string; error?: boolean; working?: boolean } | null>(
+    null,
+  );
+  /** An export or import is under way: a press that waited for it does nothing. */
+  const working = useRef(false);
+  /** Says what's under way and lets it be drawn: the page stands still while it works. */
+  const say = async (text: string) => {
+    setStatus({ text, working: true });
+    await afterPaint();
+  };
 
   const exportAs = async (kind: 'json' | 'csv') => {
+    if (working.current) return;
+    working.current = true;
     try {
+      await say(translate('data.exporting'));
       const count = await exportData(repository, kind);
       setStatus({ text: translate('data.exported', { count }), error: false });
     } catch {
       setStatus({ text: translate('data.exportFailed'), error: true });
+    } finally {
+      working.current = false;
     }
   };
 
   const importFile = async () => {
+    if (working.current) return;
+    working.current = true;
     try {
       const text = await pickTextFile();
       if (text === null) return;
+      await say(translate('data.importing'));
       const parsed = parseImport(text, Date.now());
+      if (parsed.solves.length >= MANY_ROWS) {
+        await say(
+          translate('data.importingMany', {
+            solves: translate('data.solveCount', { count: parsed.solves.length }),
+          }),
+        );
+      }
       const added = await repository.importData(parsed);
       setStatus({
         text:
@@ -109,6 +139,8 @@ export default function SettingsScreen() {
     } catch (error) {
       const reason = error instanceof ImportError ? error.reason : 'failed';
       setStatus({ text: translate(`data.importErrors.${reason}`), error: true });
+    } finally {
+      working.current = false;
     }
   };
 
@@ -268,14 +300,17 @@ export default function SettingsScreen() {
         />
       </Group>
       {status ? (
-        <Text
-          variant="caption"
-          tone={status.error ? 'danger' : 'graphite'}
-          style={styles.status}
-          accessibilityLiveRegion="polite"
-        >
-          {status.text}
-        </Text>
+        <View style={styles.status}>
+          {status.working ? <Working size="small" /> : null}
+          <Text
+            variant="caption"
+            tone={status.error ? 'danger' : 'graphite'}
+            style={styles.statusText}
+            accessibilityLiveRegion="polite"
+          >
+            {status.text}
+          </Text>
+        </View>
       ) : null}
 
       <Group title={translate('about.title')}>
@@ -316,7 +351,14 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 const styles = StyleSheet.create((theme) => ({
   group: { marginTop: theme.space.sm, marginBottom: theme.space.lg },
   shortcuts: { marginTop: -theme.space.sm, marginBottom: theme.space.xxl },
-  status: { marginTop: -theme.space.xl, marginBottom: theme.space.xxl },
+  status: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.sm,
+    marginTop: -theme.space.xl,
+    marginBottom: theme.space.xxl,
+  },
+  statusText: { flexShrink: 1 },
   // StoreLinks sits under a list on its own; here it comes before one.
   webHint: { marginTop: theme.space.xl, marginBottom: theme.space.lg - theme.space.xxl },
 }));

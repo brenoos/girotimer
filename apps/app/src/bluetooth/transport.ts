@@ -83,6 +83,63 @@ function nameOf(peripheral: Peripheral): string {
   return (peripheral.advertising?.localName ?? peripheral.name ?? '').trim();
 }
 
+/**
+ * States the system is still moving between: a settled one comes in a moment. iOS says
+ * "unknown" right after starting, and for as long as it asks for the permission.
+ */
+const SETTLING: ReadonlySet<string> = new Set([
+  'unknown',
+  'resetting',
+  'turning_on',
+  'turning_off',
+]);
+
+/** How long to wait for a settled state before answering with the one there is. */
+const SETTLE_MS = 3000;
+
+/** The system's state, once settled, or the one there is after `SETTLE_MS`. */
+function settledState(bluetooth: typeof BleManagerType): Promise<string> {
+  return new Promise((resolve) => {
+    let latest = 'unknown';
+    let done = false;
+    const finish = (state: string) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timeout);
+      subscription.remove();
+      resolve(state);
+    };
+    const subscription = bluetooth.onDidUpdateState(({ state }) => {
+      latest = state;
+      if (!SETTLING.has(state)) finish(state);
+    });
+    const timeout = setTimeout(() => finish(latest), SETTLE_MS);
+    bluetooth.checkState().then(
+      (state) => {
+        latest = state;
+        if (!SETTLING.has(state)) finish(state);
+      },
+      () => finish('unsupported'),
+    );
+  });
+}
+
+async function availabilityOf(state: string): Promise<BluetoothAvailability> {
+  if (state === 'on') {
+    if (
+      locationRefused &&
+      !(await PermissionsAndroid.check(ANDROID_PERMISSIONS.fineLocation as Permission))
+    ) {
+      return 'locationDenied';
+    }
+    locationRefused = false;
+    return locationOff() ? 'locationOff' : 'ready';
+  }
+  if (state === 'unauthorized') return 'unauthorized';
+  if (state === 'unsupported') return 'unsupported';
+  return 'off';
+}
+
 export const transport: Transport = {
   choosesDevice: false,
 
@@ -90,23 +147,31 @@ export const transport: Transport = {
     try {
       const bluetooth = await ready();
       if (!bluetooth) return 'unsupported';
-      const state = await bluetooth.checkState();
-      if (state === 'on') {
-        if (
-          locationRefused &&
-          !(await PermissionsAndroid.check(ANDROID_PERMISSIONS.fineLocation as Permission))
-        ) {
-          return 'locationDenied';
-        }
-        locationRefused = false;
-        return locationOff() ? 'locationOff' : 'ready';
-      }
-      if (state === 'unauthorized') return 'unauthorized';
-      if (state === 'unsupported') return 'unsupported';
-      return 'off';
+      return await availabilityOf(await settledState(bluetooth));
     } catch {
       return 'unsupported';
     }
+  },
+
+  watchAvailability: (onChange) => {
+    let stopped = false;
+    let subscription: { remove: () => void } | null = null;
+    ready().then(
+      (bluetooth) => {
+        if (!bluetooth || stopped) return;
+        subscription = bluetooth.onDidUpdateState(({ state }) => {
+          if (SETTLING.has(state)) return;
+          void availabilityOf(state).then((availability) => {
+            if (!stopped) onChange(availability);
+          });
+        });
+      },
+      () => {},
+    );
+    return () => {
+      stopped = true;
+      subscription?.remove();
+    };
   },
 
   search: async (onFound) => {

@@ -38,18 +38,30 @@ const QUIET_MS = 2_000;
 const STORE = 'rescue';
 const KEY = 'latest';
 
+/** The place for what is put aside, made again one version up if it lost its store. */
+async function openAside(version?: number): Promise<IDBDatabase> {
+  const opened = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('giro-rescue', version);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('Blocked'));
+  });
+  if (opened.objectStoreNames.contains(STORE) || version !== undefined) return opened;
+  // Cleared by the browser halfway, it was left without its store.
+  const next = opened.version + 1;
+  opened.close();
+  return openAside(next);
+}
+
 /** One operation on the place for what was put aside: outside SQLite, on purpose. */
 async function aside<Result>(
   mode: IDBTransactionMode,
   operation: (store: IDBObjectStore) => IDBRequest<Result>,
 ): Promise<Result> {
-  const opened = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('giro-rescue', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('Blocked'));
-  });
+  const opened = await openAside();
   try {
     return await new Promise<Result>((resolve, reject) => {
       const transaction = opened.transaction(STORE, mode);
@@ -231,8 +243,13 @@ export function protect(database: Database, repository: SolveRepository): SolveR
   });
 
   let unfinished = 0;
+  // Gone, the copy in memory is all there is until the rescue starts over.
   isSettled = () =>
-    !busy() && unfinished === 0 && timer === null && performance.now() - changedAt > QUIET_MS;
+    !current.lost() &&
+    !busy() &&
+    unfinished === 0 &&
+    timer === null &&
+    performance.now() - changedAt > QUIET_MS;
 
   const look = () => {
     if (inFront()) void current.check();

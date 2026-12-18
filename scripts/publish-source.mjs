@@ -8,6 +8,8 @@
 //   pnpm run publish:source -- --push  also pushes it, with its tag
 //
 // Only committed files go in, never the history; the commit's author is Giro.
+// It reads the public repository over HTTPS and pushes the way this
+// repository's origin is reached (SSH or HTTPS), where git has a credential.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,6 +30,19 @@ export const versionTag = (version) => `v${version}`;
 /** The commit's message: the version, and the commit it comes from. */
 export const publishMessage = ({ version, commit, date }) =>
   `Giro ${version}\n\nThe source of Giro ${version}, from commit ${commit} (${date}).`;
+
+/**
+ * Where the commit is pushed: over SSH when this repository's own origin is
+ * reached that way, since that is how git has a credential for the host here;
+ * over HTTPS otherwise. Reading needs neither, the repository being public.
+ * @param {string} repository the public repository's address, `https://host/owner/name`
+ * @param {string} origin this repository's origin, empty if it has none
+ */
+export function pushAddress(repository, origin) {
+  const { host, pathname } = new URL(repository);
+  const overSsh = /^ssh:\/\//.test(origin) || /^[\w.-]+@[\w.-]+:/.test(origin);
+  return overSsh ? `git@${host}:${pathname.replace(/^\//, '')}.git` : `${repository}.git`;
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const push = process.argv.includes('--push');
@@ -71,7 +86,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`…${published('diff', '--shortstat', 'HEAD~1', 'HEAD')}`);
 
   if (push) {
-    published('push', '--quiet', 'origin', 'HEAD', tag);
+    let origin = '';
+    try {
+      origin = run('git', ['remote', 'get-url', 'origin'], {
+        cwd: root,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+    } catch {
+      // No origin: the public address, over HTTPS.
+    }
+    const address = pushAddress(LEGAL.sourceRepository, origin);
+    try {
+      published('push', '--quiet', address, 'HEAD', tag);
+    } catch {
+      // git has already said why.
+      console.error(`Could not push to ${address}. The commit and its tag are still in ${folder}.`);
+      process.exit(1);
+    }
     console.log(`Published Giro ${version} (${tag}) to ${LEGAL.sourceRepository}.`);
     rmSync(folder, { recursive: true, force: true });
   } else {

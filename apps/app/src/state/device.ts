@@ -75,6 +75,8 @@ type DeviceStore = {
   /** True when `search` opens the browser's chooser instead of listing devices. */
   choosesDevice: boolean;
   checkAvailability: () => Promise<BluetoothAvailability>;
+  /** Keeps `availability` up to date until the returned stop is called. */
+  watchAvailability: () => () => void;
   search: () => Promise<void>;
   stopSearch: () => void;
   /** Connects to it, letting go of whatever was connected: one device at a time. */
@@ -149,6 +151,9 @@ export const useDevice = create<DeviceStore>((set, get) => ({
     set({ availability });
     return availability;
   },
+
+  watchAvailability: () =>
+    transport.watchAvailability?.((availability) => set({ availability })) ?? (() => {}),
 
   search: async () => {
     endSearch();

@@ -1,21 +1,9 @@
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { openBrowser, readTranslations } from './web-browser.mjs';
 
-const ROOT_DIRECTORY = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const APPLICATION_DIRECTORY = path.join(ROOT_DIRECTORY, 'apps/app');
-const ENGLISH_TRANSLATIONS = JSON.parse(
-  readFileSync(path.join(APPLICATION_DIRECTORY, 'src/i18n/en-US.json'), 'utf8'),
-);
-const PORTUGUESE_TRANSLATIONS = JSON.parse(
-  readFileSync(path.join(APPLICATION_DIRECTORY, 'src/i18n/pt-BR.json'), 'utf8'),
-);
+const ENGLISH_TRANSLATIONS = readTranslations('en-US');
+const PORTUGUESE_TRANSLATIONS = readTranslations('pt-BR');
 
 const ROUTES = ['/', '/history', '/stats', '/practice'];
 const VIEWPORT_WIDTHS = [320, 360, 390, 430];
@@ -36,253 +24,6 @@ const TAB_LABELS = {
     PORTUGUESE_TRANSLATIONS.tabs.train,
   ],
 };
-
-const CONTENT_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.wasm': 'application/wasm',
-  '.ttf': 'font/ttf',
-  '.otf': 'font/otf',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.ico': 'image/x-icon',
-};
-
-function findChromeBinary() {
-  const candidates = [
-    process.env.CHROME_BIN,
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-  ].filter(Boolean);
-
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
-  }
-
-  for (const command of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
-    try {
-      const resolved = execFileSync('which', [command], { encoding: 'utf8' }).trim();
-      if (resolved) return resolved;
-    } catch {
-      // Try next browser binary name.
-    }
-  }
-
-  throw new Error('No Chrome or Chromium binary found for the web dock layout test.');
-}
-
-function buildCleanEnvironment() {
-  const environment = {};
-  for (const [name, value] of Object.entries(process.env)) {
-    if (!name.startsWith('EXPO_PUBLIC_') && value !== undefined) {
-      environment[name] = value;
-    }
-  }
-  environment.CI = '1';
-  environment.EXPO_NO_DOTENV = '1';
-  return environment;
-}
-
-function startStaticServer(directory) {
-  return new Promise((resolve, reject) => {
-    const server = createServer((request, response) => {
-      const requestUrl = new URL(request.url ?? '/', 'http://127.0.0.1');
-      const pathname = decodeURIComponent(requestUrl.pathname);
-      const relativePath = pathname.replace(/^\/+/, '');
-      let filePath = path.join(directory, relativePath || 'index.html');
-
-      if (!filePath.startsWith(directory)) {
-        response.writeHead(403);
-        response.end();
-        return;
-      }
-
-      if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
-        if (pathname.startsWith('/_expo/') || pathname.startsWith('/assets/')) {
-          response.writeHead(404);
-          response.end();
-          return;
-        }
-        filePath = path.join(directory, 'index.html');
-      }
-
-      const extension = path.extname(filePath).toLowerCase();
-      response.writeHead(200, {
-        'Content-Type': CONTENT_TYPES[extension] ?? 'application/octet-stream',
-        'Cross-Origin-Embedder-Policy': 'require-corp',
-        'Cross-Origin-Opener-Policy': 'same-origin',
-        'Cross-Origin-Resource-Policy': 'same-origin',
-      });
-      response.end(readFileSync(filePath));
-    });
-
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      if (!address || typeof address === 'string') {
-        reject(new Error('Could not bind local HTTP server.'));
-        return;
-      }
-      resolve({ server, port: address.port });
-    });
-  });
-}
-
-function startHeadlessChrome(chromeBinary, profileDirectory) {
-  return new Promise((resolve, reject) => {
-    const browserProcess = spawn(
-      chromeBinary,
-      [
-        '--headless=new',
-        '--no-sandbox',
-        '--disable-gpu',
-        '--no-first-run',
-        '--no-default-browser-check',
-        `--user-data-dir=${profileDirectory}`,
-        '--remote-debugging-port=0',
-        'about:blank',
-      ],
-      { stdio: ['ignore', 'ignore', 'pipe'] },
-    );
-
-    let stderrOutput = '';
-    let settled = false;
-
-    const timeoutHandle = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        browserProcess.kill('SIGKILL');
-        reject(new Error(`Chrome did not start DevTools in time:\n${stderrOutput}`));
-      }
-    }, 15_000);
-
-    browserProcess.stderr.on('data', (chunk) => {
-      stderrOutput += chunk.toString();
-      const match = stderrOutput.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
-      if (match && !settled) {
-        settled = true;
-        clearTimeout(timeoutHandle);
-        resolve({ browserProcess, debugPort: Number(match[1]) });
-      }
-    });
-
-    browserProcess.on('exit', (code) => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(timeoutHandle);
-        reject(new Error(`Chrome exited early with code ${code}:\n${stderrOutput}`));
-      }
-    });
-  });
-}
-
-async function createPageClient(debugPort) {
-  const response = await fetch(`http://127.0.0.1:${debugPort}/json/list`);
-  const targets = await response.json();
-  const pageTarget = targets.find(
-    (target) => target.type === 'page' && target.webSocketDebuggerUrl,
-  );
-  if (!pageTarget) throw new Error('No inspectable page target found in headless Chrome.');
-
-  const socket = new globalThis.WebSocket(pageTarget.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    socket.addEventListener('open', resolve, { once: true });
-    socket.addEventListener('error', reject, { once: true });
-  });
-
-  let nextMessageId = 1;
-  const pendingRequests = new Map();
-  const eventListeners = new Map();
-
-  socket.addEventListener('message', (event) => {
-    const payload = JSON.parse(String(event.data));
-    if (payload.id && pendingRequests.has(payload.id)) {
-      const { resolve, reject } = pendingRequests.get(payload.id);
-      pendingRequests.delete(payload.id);
-      if (payload.error) {
-        reject(new Error(payload.error.message));
-      } else {
-        resolve(payload.result);
-      }
-      return;
-    }
-    if (payload.method && eventListeners.has(payload.method)) {
-      const listeners = eventListeners.get(payload.method);
-      eventListeners.delete(payload.method);
-      for (const listener of listeners) listener(payload.params ?? {});
-    }
-  });
-
-  function waitForEvent(method, timeoutMs = 15_000) {
-    return new Promise((resolve, reject) => {
-      const timeoutHandle = setTimeout(() => {
-        reject(new Error(`Timed out waiting for CDP event: ${method}`));
-      }, timeoutMs);
-      const listeners = eventListeners.get(method) ?? [];
-      listeners.push((parameters) => {
-        clearTimeout(timeoutHandle);
-        resolve(parameters);
-      });
-      eventListeners.set(method, listeners);
-    });
-  }
-
-  function send(method, parameters = {}) {
-    const id = nextMessageId++;
-    return new Promise((resolve, reject) => {
-      pendingRequests.set(id, { resolve, reject });
-      socket.send(JSON.stringify({ id, method, params: parameters }));
-    });
-  }
-
-  async function evaluate(expression) {
-    const result = await send('Runtime.evaluate', {
-      expression,
-      awaitPromise: true,
-      returnByValue: true,
-    });
-    if (result.exceptionDetails) {
-      throw new Error(
-        result.exceptionDetails.exception?.description ?? result.exceptionDetails.text,
-      );
-    }
-    return result.result.value;
-  }
-
-  async function waitFor(predicateExpression, timeoutMs = 15_000) {
-    const deadline = Date.now() + timeoutMs;
-    while (Date.now() < deadline) {
-      const matched = await evaluate(predicateExpression);
-      if (matched) return matched;
-      await new Promise((resolve) => setTimeout(resolve, 40));
-    }
-    throw new Error(`Timed out waiting for: ${predicateExpression}`);
-  }
-
-  async function waitFrames(count = 2) {
-    await evaluate(
-      `new Promise((resolve) => {
-        let remaining = ${count};
-        const step = () => {
-          remaining -= 1;
-          if (remaining <= 0) resolve(true);
-          else requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      })`,
-    );
-  }
-
-  return { socket, send, waitForEvent, evaluate, waitFor, waitFrames };
-}
 
 const READ_LAYOUT_EXPRESSION = `(() => {
   function readVisibleLabel(element) {
@@ -341,74 +82,18 @@ const READ_LAYOUT_EXPRESSION = `(() => {
 })()`;
 
 describe('web dock responsive layout', () => {
-  let exportDirectory;
-  let profileDirectory;
-  let server;
-  let serverPort;
-  let browserProcess;
+  let browser;
   let pageClient;
+  let origin;
 
   beforeAll(async () => {
-    exportDirectory = mkdtempSync(path.join(tmpdir(), 'giro-web-dock-'));
-    profileDirectory = mkdtempSync(path.join(tmpdir(), 'giro-chrome-'));
-
-    execFileSync(
-      process.execPath,
-      [
-        path.join(ROOT_DIRECTORY, 'scripts/run-expo.mjs'),
-        'export',
-        '-p',
-        'web',
-        '--output-dir',
-        exportDirectory,
-      ],
-      { cwd: ROOT_DIRECTORY, env: buildCleanEnvironment(), stdio: 'pipe' },
-    );
-
-    const startedServer = await startStaticServer(exportDirectory);
-    server = startedServer.server;
-    serverPort = startedServer.port;
-
-    const chromeBinary = findChromeBinary();
-    const startedChrome = await startHeadlessChrome(chromeBinary, profileDirectory);
-    browserProcess = startedChrome.browserProcess;
-    pageClient = await createPageClient(startedChrome.debugPort);
-
-    await pageClient.send('Page.enable');
-    await pageClient.send('Runtime.enable');
-    await pageClient.send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-    });
-  }, 120_000);
+    browser = await openBrowser(inject('webExport'));
+    pageClient = browser.page;
+    origin = browser.origin;
+  }, 60_000);
 
   afterAll(async () => {
-    if (pageClient?.socket) {
-      try {
-        pageClient.socket.close();
-      } catch {
-        // Ignore socket teardown errors.
-      }
-    }
-    if (browserProcess && browserProcess.exitCode === null && browserProcess.signalCode === null) {
-      await new Promise((resolve) => {
-        // Only its exit ends the wait: until then it still writes to its profile.
-        const killTimeout = setTimeout(() => browserProcess.kill('SIGKILL'), 2_000);
-        browserProcess.once('exit', () => {
-          clearTimeout(killTimeout);
-          resolve();
-        });
-        browserProcess.kill('SIGTERM');
-      });
-    }
-    if (server) {
-      await new Promise((resolve) => server.close(resolve));
-    }
-    // Chrome's helper processes can outlive it for a moment, still writing.
-    for (const directory of [exportDirectory, profileDirectory]) {
-      if (directory) {
-        await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-      }
-    }
+    await browser?.close();
   }, 30_000);
 
   async function openWithPreferences(language, theme) {
@@ -424,7 +109,7 @@ describe('web dock responsive layout', () => {
       )});`,
     });
     const loadEvent = pageClient.waitForEvent('Page.loadEventFired', 20_000);
-    await pageClient.send('Page.navigate', { url: `http://127.0.0.1:${serverPort}/` });
+    await pageClient.send('Page.navigate', { url: `${origin}/` });
     await loadEvent;
     await pageClient.waitFor(
       `document.fonts.ready.then(() => {
@@ -685,7 +370,7 @@ describe('web dock responsive layout', () => {
         mobile: false,
       });
       const loadEvent = pageClient.waitForEvent('Page.loadEventFired', 20_000);
-      await pageClient.send('Page.navigate', { url: `http://127.0.0.1:${serverPort}/sessions` });
+      await pageClient.send('Page.navigate', { url: `${origin}/sessions` });
       await loadEvent;
     };
 

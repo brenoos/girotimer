@@ -31,7 +31,7 @@ export const LEGAL: {
   site: 'https://girotimer.app',
   sourceRepository: 'https://github.com/brenoos/girotimer',
   firstYear: 2026,
-  privacyUpdated: '2026-12-16',
+  privacyUpdated: '2026-12-18',
 };
 
 /**
@@ -52,6 +52,7 @@ export function contactAddress(language: string): string | null {
 export const PRIVACY_SECTIONS = [
   'device',
   'account',
+  'updates',
   'bluetooth',
   'notDone',
   'purpose',

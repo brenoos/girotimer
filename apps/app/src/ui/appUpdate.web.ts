@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { canUpdate, isMissingCode, mayReload } from '@/core/update';
-import { settled } from '@/db/guard';
+import { settled, suspectLoss } from '@/db/guard';
 import { useOpening } from '@/state/opening';
 
 import { hasLayer } from './components/layers';
@@ -90,6 +90,13 @@ async function start() {
   // (clientsClaim), with this page's own version. Nothing to reload.
   let claimed = serviceWorker.controller !== null;
   serviceWorker.addEventListener('controllerchange', () => {
+    // No worker at all: it was taken away with the site's storage (or by
+    // hand), and no new version came. Reloading would lose the copy of the
+    // database the page keeps for that case.
+    if (serviceWorker.controller === null) {
+      suspectLoss();
+      return;
+    }
     if (!claimed) {
       claimed = true;
       return;
@@ -161,6 +168,17 @@ function lastReload(): number | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The root layout's code ran, so its ErrorBoundary will catch a screen whose
+ * file is gone (`useReloadForMissingCode`). Until now public/missing-code.js
+ * handled a file of the app that failed to load, the root layout's own
+ * included (loaded after the page, and nothing in the app could catch it); it
+ * stops listening and forgets its attempts.
+ */
+export function announceStart(): void {
+  window.dispatchEvent(new Event('giro:started'));
 }
 
 /**

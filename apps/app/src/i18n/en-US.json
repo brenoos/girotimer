@@ -65,6 +65,14 @@
     "moved_other": "Moved {{count}} solves to {{session}}",
     "deletedMany_one": "{{count}} solve deleted",
     "deletedMany_other": "{{count}} solves deleted",
+    "deleting_one": "Deleting {{count}} solve…",
+    "deleting_other": "Deleting {{count}} solves…",
+    "restoring_one": "Restoring {{count}} solve…",
+    "restoring_other": "Restoring {{count}} solves…",
+    "moving_one": "Moving {{count}} solve to {{session}}…",
+    "moving_other": "Moving {{count}} solves to {{session}}…",
+    "movingBack_one": "Moving {{count}} solve back…",
+    "movingBack_other": "Moving {{count}} solves back…",
     "noOtherSession": "No other {{puzzle}} session. Create one to move these solves there.",
     "today": "Today",
     "yesterday": "Yesterday",
@@ -221,6 +229,9 @@
     "exportCsvDetail": "CSV with one row per solve",
     "import": "Import",
     "importDetail": "A Giro backup, or an export from csTimer or CubeTime. Nothing here is replaced.",
+    "importing": "Importing…",
+    "importingMany": "Importing {{solves}}…",
+    "exporting": "Preparing the file…",
     "exported_one": "Exported {{count}} solve.",
     "exported_other": "Exported {{count}} solves.",
     "exportFailed": "The file couldn’t be saved. Try again.",
@@ -758,7 +769,7 @@
   "privacy": {
     "title": "Privacy policy",
     "updated": "Updated {{date}}",
-    "intro": "Giro is a speedcubing timer. This policy says what it keeps, where, and how to delete it. In short: without an account, everything stays on your device.",
+    "intro": "Giro is a speedcubing timer. This policy says what it keeps, where, and how to delete it. In short: without an account, your times stay on your device.",
     "link": "Privacy policy",
     "signIn": "Your email is used only to sign you in.",
     "sections": {
@@ -768,7 +779,11 @@
       },
       "account": {
         "title": "With an account",
-        "body": "An account is optional. If you sign in, Giro keeps your email address and a copy of your sessions, solves and training, so they’re the same on all your devices.\n\nThey’re kept by Supabase, Giro’s server provider, in São Paulo, Brazil (region sa-east-1). The code to sign in is sent to your email by Resend, an email provider based in the United States, which uses your address only to deliver it.\n\nOnce a day, what’s on the server is copied, so your times can be brought back if something goes wrong there. Each copy is kept for 30 days by Cloudflare, and made on GitHub’s servers, which don’t keep it. Both are based in the United States."
+        "body": "An account is optional. If you sign in, Giro keeps a copy of your sessions, solves and training, so they’re the same on all your devices. It also keeps your email address, the language of the emails it sends you, and a random number for each device you sign in on, so it knows which one made each change.\n\nThey’re kept by Supabase, Giro’s server provider, in São Paulo, Brazil (region sa-east-1). The code to sign in is sent to your email by Resend, an email provider based in the United States, which uses your address only to deliver it and keeps a record of the delivery.\n\nOnce a day, what’s on the server is copied, so your times can be brought back if something goes wrong there. Each copy is kept for 30 days by Cloudflare, and made on GitHub’s servers, which don’t keep it. Both are based in the United States."
+      },
+      "updates": {
+        "title": "Updates and technical records",
+        "body": "Expo, a company based in the United States, delivers Giro’s updates. On iPhone, iPad and Android, Giro asks Expo whether there’s a new version each time it opens, and when you come back to it after an hour or more. The request carries three things: a random number made when Giro was installed, which identifies that installation and nothing else; the app’s version; and your IP address. If an update failed to open, it also carries the error. None of your times go with it. Expo keeps these records to deliver updates and to count how many installations use each version. Giro also asks the App Store or Google Play whether a newer version is out.\n\nLike most online services, Supabase (if you sign in), Expo and Cloudflare, which serves the website, keep technical records of the requests they get for a limited time, with the IP address and the kind of app or browser, for security and to find faults. Giro doesn’t use them to find out where you are."
       },
       "bluetooth": {
         "title": "Smart cubes and timers",
@@ -776,11 +791,11 @@
       },
       "notDone": {
         "title": "What Giro doesn’t do",
-        "body": "Giro doesn’t sell or share your data, doesn’t use your location, and doesn’t ask for your contacts, photos or microphone."
+        "body": "Giro doesn’t sell your data, doesn’t use it for advertising or to track you, doesn’t use your location, and doesn’t ask for your contacts, photos or microphone."
       },
       "purpose": {
         "title": "Why",
-        "body": "Your email is used only to sign you in, and your synced data only to show it to you on your devices. This is the service you ask for when you sign in (Brazil’s LGPD, article 7, V)."
+        "body": "Your email is used only to sign you in and manage your account, and your synced data only to show it to you on your devices. This is the service you ask for when you sign in (Brazil’s LGPD, article 7, V). The technical records serve only to deliver updates, count how many installations use each version, keep Giro secure and fix faults. Keeping the app working this way is Giro’s legitimate interest (LGPD, article 7, IX)."
       },
       "deleting": {
         "title": "Deleting your data",
@@ -792,7 +807,7 @@
       },
       "children": {
         "title": "Children",
-        "body": "Giro is for people aged 9 and over. Without an account, your data stays on your device. To create an account, anyone under 12 needs the permission of a parent or guardian."
+        "body": "Giro can be used by people of any age. Without an account, your times stay on your device. To create an account, anyone under 12 needs the permission of a parent or guardian."
       },
       "partner": {
         "title": "Referred store",

@@ -10,7 +10,7 @@ export function toolchain() {
   return [process.version, process.platform, process.arch, locale, timeZone].join(' ');
 }
 
-/** The same places, in the same order, as `findChromeBinary` in web-dock.test.mjs. */
+/** The same places, in the same order, as `findChromeBinary` in web-browser.mjs. */
 const chromeBinaries = (/** @type {NodeJS.ProcessEnv} */ environment) => [
   ...[
     environment.CHROME_BIN,

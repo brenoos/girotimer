@@ -222,7 +222,7 @@ Uma vez, no GitHub: **Settings → Actions → General → Workflow permissions*
    pnpm run publish:source
    ```
 
-   Ele prepara um commit com os arquivos do zip e a tag `v<versão>` e diz onde está; conferido, rode de novo com `-- --push`.
+   Ele prepara um commit com os arquivos do zip e a tag `v<versão>` e diz onde está; conferido, rode de novo com `-- --push`. O envio vai pelo mesmo caminho do `origin` deste repositório (SSH ou HTTPS), onde o git já tem acesso ao GitHub; se falhar, o commit e a tag continuam na pasta que ele diz.
 
 6. **iOS**: o envio vai para o TestFlight; mandar para a revisão da App Store é no App Store Connect, à mão. **Android**: vai para a faixa de produção e para a revisão do Google. Na primeira vez, o app ainda precisa da ficha da loja e das declarações (privacidade, classificação etária, público-alvo) preenchidas no Play Console. Também na primeira vez, no App Store Connect, em **App Information → License Agreement**, trocar o contrato padrão da Apple pelo texto da GPL: a permissão do csTimer pede que nada restrinja os direitos da GPL.
 
@@ -303,4 +303,20 @@ O HSTS vai com `includeSubDomains`: todo subdomínio de `girotimer.app` passa a 
 
 Quem está com o app aberto passa para a versão nova no momento seguro (docs/PLAN.md, "Web segura e resistente a deploys").
 
-Para voltar atrás: no painel do Pages, **Deployments**, escolher um deploy anterior da produção → **Rollback**. Ou rodar o workflow de novo depois de reverter o commit na `main`.
+Para voltar atrás: no painel do Pages, **Deployments**, escolher um deploy anterior da produção → **Rollback**. Ou rodar o workflow de novo depois de reverter o commit na `main`. Nunca para um deploy sem as páginas de 404 (o deploy tem `_expo/404.html` nos arquivos; nenhum de antes da correção da tela branca, "fix: Answer a missing web file with a 404…"): ele responde a um arquivo que lhe falta com a página e 200, e a borda e o navegador a guardam por um ano no lugar do arquivo (docs/PLAN.md, "404 de verdade"). Muito menos para o de #63 (17/12/2026): o endereço do código dele ficou guardado com a página na borda da Cloudflare.
+
+**O primeiro deploy com as páginas de 404** substitui o deploy de 1.0.1, que não as tem, e a `main` já traz outras mudanças do app (#69 em diante): os arquivos com hash ganham nomes novos. Nos minutos em que a rede da Cloudflare troca de deploy, um nome novo pedido onde só há o deploy anterior recebe a página, guardada por um ano, como em 17/12/2026. Para encurtar isso:
+
+1. Publicar num horário de pouco uso.
+2. Assim que o passo "Check the site" passar da espera (o site já serve o build novo), apagar todo o cache da zona `girotimer.app` (**Caching → Configuration → Purge Everything**): sai o que a troca deixou na borda.
+3. Rodar a checagem daqui (abaixo) e ver tudo passar.
+
+Quem abrir o Giro durante a troca ainda pode ficar com a página guardada no lugar de um arquivo. O `missing-code.js` conserta isso sozinho depois do passo 2, a não ser que ele mesmo tenha vindo errado (aí até 4 h, o Browser Cache TTL da zona) ou que o service worker tenha instalado a página do deploy anterior, que não tem o `missing-code.js` (aí até o deploy seguinte, fechando todas as abas do Giro). Do segundo deploy em diante o deploy anterior já tem as páginas de 404 e o `missing-code.js`, e nada disso volta.
+
+Depois de publicar em produção, o workflow confere o site (`scripts/check-web-deploy.mjs`, passo "Check the site"): espera o site servir esse build, pede cada arquivo que o service worker do build guarda e exige que seja o que o nome diz (nunca a página no lugar de um `.js`), e pede um arquivo que não existe em `/_expo/` e em `/assets/`, que tem de dar 404 com `no-store`. Um arquivo errado é pedido de novo até quatro vezes, 10 s entre elas, antes de contar: enquanto o deploy se espalha, um pedido ainda pode chegar ao deploy anterior. Ele vê a parte da rede da Cloudflare a que o GitHub chega; para ver a de onde estão as pessoas, rodar daqui também:
+
+```bash
+node scripts/check-web-deploy.mjs https://girotimer.app
+```
+
+Se apontar a página no lugar de um arquivo: apagar esse endereço do cache da zona (**Caching → Configuration → Custom Purge → URL**, ou **Purge Everything**). Isso limpa só a borda; quem já recebeu a página se recupera sozinho na próxima tentativa, porque o `missing-code.js` pede o arquivo de novo por cima da cópia do navegador e conserta a do service worker (docs/PLAN.md, "Código que não chega"). Um `404` logo depois do deploy passa sozinho em segundos: ninguém guarda um 404, e a página recarrega até três vezes (1 s, 5 s, 20 s).

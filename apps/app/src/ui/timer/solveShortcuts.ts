@@ -13,7 +13,8 @@ type Actions = { plusTwo: () => void; dnf: () => void; remove?: () => void };
  * 2 toggles +2, D toggles DNF, Backspace or Delete removes it (with undo).
  * Plain keys, like Space: with modifiers they'd clash with the browser
  * (Alt+D opens the address bar on Windows, Ctrl/⌘+digit switches tabs).
- * Off when turned off, while typing, while timing, without a solve to act on
+ * Off when turned off, while typing, while timing (and for the key that stops
+ * the time, which the timer keeps), without a solve to act on
  * (none made yet, or the last one deleted), and when the timer isn't the
  * screen in front.
  */
@@ -28,7 +29,9 @@ export function useSolveShortcuts(enabled: boolean, actions: Actions) {
   useEffect(() => {
     if (Platform.OS !== 'web' || !enabled || !turnedOn || !screenFocused) return;
     const down = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      // A key something else took (the one that stopped a solve) isn't for the last solve.
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.defaultPrevented)
+        return;
       if (hasLayer()) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))

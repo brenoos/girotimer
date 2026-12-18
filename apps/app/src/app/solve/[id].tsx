@@ -13,7 +13,8 @@ import { isPuzzleId } from '@/core/scramble';
 import { placeOf } from '@/core/stats/marks';
 import { measuresFor } from '@/core/stats/measures';
 import { useDatabase, useRepository } from '@/db/DatabaseProvider';
-import { listedSolve, sessions, solves } from '@/db/schema';
+import { sessions, solves } from '@/db/schema';
+import { useSessionSolves } from '@/db/useSessionSolves';
 import { usePreferences } from '@/state/preferences';
 import { useUndo } from '@/state/undo';
 import { Button } from '@/ui/components/Button';
@@ -53,14 +54,7 @@ export default function SolveDetail() {
 
   // What the time is in its session, as the list colors it.
   const sessionId = solve?.sessionId ?? '';
-  const { data: sessionSolves } = useLiveQuery(
-    database
-      .select(listedSolve)
-      .from(solves)
-      .where(eq(solves.sessionId, sessionId))
-      .orderBy(asc(solves.createdAt)),
-    [sessionId],
-  );
+  const { data: sessionSolves } = useSessionSolves(sessionId);
   const solvePuzzle = solve?.puzzle ?? '';
   const place = useMemo(
     () =>

@@ -118,3 +118,10 @@ jobs:
             echo "- Pages branch: \`$branch\`"
             echo "- Commit: \`$GITHUB_SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
+      # Once the site serves this build: every file of the app is what its name
+      # says, and a missing one is a 404 nobody keeps (on 17/12/2026 a deploy
+      # left the page in place of the code). Seen from the runner's part of
+      # Cloudflare's network; development sits behind Access.
+      - name: Check the site
+        if: steps.token.outputs.present == 'true' && env.TARGET == 'production'
+        run: node scripts/check-web-deploy.mjs https://girotimer.app apps/app/dist

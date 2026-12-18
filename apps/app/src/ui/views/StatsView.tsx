@@ -1,4 +1,3 @@
-import { asc, eq } from 'drizzle-orm';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,9 +9,8 @@ import { DNF, solveValue } from '@/core/stats/averages';
 import { measureName, measuresFor } from '@/core/stats/measures';
 import { histogram, median, rollingAverages } from '@/core/stats/series';
 import { computeSessionStats } from '@/core/stats/session';
-import { useActiveSession, useDatabase } from '@/db/DatabaseProvider';
-import { useLiveQuery } from '@/db/firstLoad';
-import { listedSolve, solves } from '@/db/schema';
+import { useActiveSession } from '@/db/DatabaseProvider';
+import { useSessionSolves } from '@/db/useSessionSolves';
 import { usePreferences } from '@/state/preferences';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { Screen } from '@/ui/components/Screen';
@@ -52,15 +50,7 @@ export function StatsView({ layout, wide = false }: { layout: 'page' | 'panel'; 
   const session = useActiveSession();
   const precision = usePreferences((state) => state.precision);
   const longAverages = usePreferences((state) => state.longAverages);
-  const database = useDatabase();
-  const { data } = useLiveQuery(
-    database
-      .select(listedSolve)
-      .from(solves)
-      .where(eq(solves.sessionId, session.id))
-      .orderBy(asc(solves.createdAt)),
-    [session.id],
-  );
+  const { data } = useSessionSolves(session.id);
   const staged = useStagedSolves(session);
   const tab = useStagesChoice((state) => state.tab);
   const setTab = useStagesChoice((state) => state.setTab);

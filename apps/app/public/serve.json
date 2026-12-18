@@ -23,7 +23,7 @@
       ]
     },
     {
-      "source": "/{index.html,sw.js,theme.js,manifest.json}",
+      "source": "/{index.html,sw.js,theme.js,missing-code.js,manifest.json}",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {

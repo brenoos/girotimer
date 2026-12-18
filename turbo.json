@@ -111,6 +111,10 @@
       "inputs": [
         "scripts/**",
         "!scripts/web-dock.test.mjs",
+        "!scripts/web-start.test.mjs",
+        "!scripts/web-timer.test.mjs",
+        "!scripts/web-browser.mjs",
+        "!scripts/web-export.setup.mjs",
         ".github/workflows/backup.yml",
         ".github/workflows/web-deploy.yml",
         "supabase/migrations/**",
@@ -120,6 +124,8 @@
         "apps/app/app.json",
         "apps/app/package.json",
         "apps/app/public/_headers",
+        "apps/app/public/**/404.html",
+        "apps/app/public/index.html",
         "apps/app/public/serve.json",
         "apps/app/public/third-party.txt",
         "apps/app/src/core/brand/**",
@@ -127,6 +133,7 @@
         "apps/app/src/core/partner.ts",
         "apps/app/src/i18n/*.json",
         "apps/app/src/ui/tokens.ts",
+        "apps/app/workbox-config.js",
         "tsconfig.json",
         "turbo.json",
         "vitest.config.mts"

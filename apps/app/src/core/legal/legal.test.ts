@@ -25,8 +25,8 @@ describe('legal', () => {
   });
 
   it('writes the policy’s date in each language', () => {
-    expect(privacyDate('en-US')).toBe('December 16, 2026');
-    expect(privacyDate('pt-BR')).toBe('16 de dezembro de 2026');
+    expect(privacyDate('en-US')).toBe('December 18, 2026');
+    expect(privacyDate('pt-BR')).toBe('18 de dezembro de 2026');
   });
 
   it('gives each language its own contact address', () => {

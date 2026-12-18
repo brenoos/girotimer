@@ -1,9 +1,10 @@
 /**
  * Keeps the times when the browser deletes the site's storage with the page
- * open (cleared by hand, or by the browser itself). From then on nothing can
- * be read from the database, so the page holds a copy of it in memory. When
- * the database is gone, the copy and whatever was recorded since are put
- * aside and the page starts over, which restores them.
+ * open (cleared by hand, or by the browser itself). SQLite may go on reading
+ * and writing through the files it had open, but the next page finds nothing,
+ * so the page holds a copy of the database in memory. When the database is
+ * gone, the copy and whatever was recorded since are put aside and the page
+ * starts over, which restores them.
  */
 
 /** What is put aside, to be restored when the page opens again. */
@@ -34,6 +35,8 @@ export type Guard<Row> = {
   remember: () => Promise<void>;
   /** Looks at whether the database is still there, and rescues it if not. */
   check: () => Promise<boolean>;
+  /** It's gone and the page hasn't started over yet: nothing else may reload it. */
+  lost: () => boolean;
   /** A solve that was saved, until a copy has it. */
   saved: (solve: Row) => void;
   /** A solve that couldn't be saved. */
@@ -55,27 +58,42 @@ export function createGuard<Row extends { id: string }>(parts: GuardParts<Row>):
   let latest: Uint8Array | null = null;
   const solves = new Map<string, Row>();
   let gone = false;
+  /** Its files were there once: not finding them then means they were deleted. */
+  let seen = false;
   let rescuing = false;
   let checking: Promise<boolean> | null = null;
   let copying = false;
 
-  /** Gone means both: it can't be read, and its files aren't there. */
+  /**
+   * Gone means its files aren't there, even if it still reads: SQLite keeps
+   * reading the files it had open after the browser deleted them. Until its
+   * files were seen once, it must also fail to read: they may be kept
+   * somewhere this doesn't know.
+   */
   const isGone = async (): Promise<boolean> => {
     if (gone) return true;
+    let failure: { error: unknown } | null = null;
     try {
       await read();
-      return false;
     } catch (error) {
-      try {
-        if (await hasFiles()) return false;
-      } catch (unknown) {
-        warn('Looking for the database files failed:', unknown);
+      failure = { error };
+    }
+    try {
+      if (await hasFiles()) {
+        seen = true;
         return false;
       }
-      warn('The browser deleted the database with the page open:', error);
-      gone = true;
-      return true;
+    } catch (unknown) {
+      warn('Looking for the database files failed:', unknown);
+      return false;
     }
+    if (!failure && !seen) return false;
+    warn(
+      'The browser deleted the database with the page open:',
+      failure ? failure.error : new Error('No files'),
+    );
+    gone = true;
+    return true;
   };
 
   const rescue = async () => {
@@ -110,6 +128,7 @@ export function createGuard<Row extends { id: string }>(parts: GuardParts<Row>):
 
   return {
     check,
+    lost: () => gone,
 
     remember: async () => {
       if (gone || copying || busy()) return;
@@ -121,6 +140,7 @@ export function createGuard<Row extends { id: string }>(parts: GuardParts<Row>):
         // Deleted halfway through, the copy would have holes in it.
         await read();
         if (!(await hasFiles())) throw new Error('No files');
+        seen = true;
         latest = bytes;
         for (const id of included) solves.delete(id);
       } catch (error) {

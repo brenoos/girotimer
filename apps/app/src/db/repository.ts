@@ -250,7 +250,11 @@ export function createSqliteRepository(database: Database): SolveRepository {
     returnSolves: async (places) => {
       const bySession = new Map<string, string[]>();
       for (const [solveId, sessionId] of Object.entries(places)) {
-        bySession.set(sessionId, [...(bySession.get(sessionId) ?? []), solveId]);
+        // Added to in place: copying the list for each solve grew with the square
+        // of the count (30 thousand took over a second).
+        const solveIds = bySession.get(sessionId);
+        if (solveIds) solveIds.push(solveId);
+        else bySession.set(sessionId, [solveId]);
       }
       database.transaction((transaction) => {
         for (const [sessionId, solveIds] of bySession) {

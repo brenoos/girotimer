@@ -1,10 +1,11 @@
 /**
  * The store Giro points to for smart cubes and smart timers. The address carries Giro's
- * affiliate number, and the coupon gives a discount at checkout.
+ * affiliate number and lands on the store's search for "smart", and the coupon gives a
+ * discount at checkout.
  */
 export const PARTNER_STORE = {
   name: 'Oncube',
-  url: 'https://www.oncube.com.br/afiliado-102',
+  url: 'https://www.oncube.com.br/afiliado-102?to=https%3A%2F%2Fwww.oncube.com.br%2Fbuscar%3Fq%3Dsmart',
   coupon: 'GIRO',
 } as const;
 

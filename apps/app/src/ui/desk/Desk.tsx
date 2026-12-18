@@ -507,6 +507,8 @@ function useDeskShortcuts(hasShelf: boolean) {
     if (!screenFocused || Platform.OS !== 'web') return;
     const down = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat || hasLayer()) return;
+      // Taken already: the key that stopped a solve, say.
+      if (event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
         return;
@@ -537,7 +539,9 @@ function useLeaveTraining(training: boolean, inCase: boolean) {
   useEffect(() => {
     if (!training || !screenFocused || Platform.OS !== 'web') return;
     const down = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.repeat || hasLayer()) return;
+      // A menu that closes with the key takes it (preventDefault), and by now it
+      // may no longer count as a layer: React closed it in between.
+      if (event.key !== 'Escape' || event.repeat || event.defaultPrevented || hasLayer()) return;
       event.preventDefault();
       router.navigate(inCase ? '/practice' : '/');
     };

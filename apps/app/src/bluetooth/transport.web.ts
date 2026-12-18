@@ -40,7 +40,7 @@ type Device = EventTarget & {
   watchAdvertisements?: (options?: { signal?: AbortSignal }) => Promise<void>;
 };
 type AdvertisementEvent = Event & { manufacturerData?: Map<number, DataView> };
-type WebBluetooth = {
+type WebBluetooth = Partial<EventTarget> & {
   getAvailability?: () => Promise<boolean>;
   requestDevice: (options: object) => Promise<Device>;
   getDevices?: () => Promise<Device[]>;
@@ -121,6 +121,16 @@ export const transport: Transport = {
       // Some browsers throw instead of answering; try anyway.
     }
     return 'ready';
+  },
+
+  watchAvailability: (onChange) => {
+    const api = bluetoothApi();
+    if (!api?.addEventListener) return () => {};
+    // The event says whether there is an adapter to use: none is the same as it off.
+    const changed = (event: Event) =>
+      onChange((event as Event & { value?: boolean }).value === false ? 'off' : 'ready');
+    api.addEventListener('availabilitychanged', changed);
+    return () => api.removeEventListener?.('availabilitychanged', changed);
   },
 
   search: async (onFound) => {

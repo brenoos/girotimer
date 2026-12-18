@@ -7,7 +7,7 @@ import {
 } from '@/core/smartCube/ganSimulated';
 import { buildGanPacket, GAN_STATES, GAN_STATE_CHARACTERISTIC } from '@/core/smartTimer/gan';
 
-import { uuidKey, type FoundDevice, type Transport } from './types';
+import { uuidKey, type BluetoothAvailability, type FoundDevice, type Transport } from './types';
 
 /**
  * A pretend GAN timer and a pretend GAN cube for development, where there's no
@@ -63,6 +63,13 @@ declare global {
 
 type Notify = (bytes: number[]) => void;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Without Bluetooth, searching still works, for the pretend devices. What a person can fix
+ * on old Androids (Location) still shows, as it would in a release build.
+ */
+const pretended = (real: BluetoothAvailability): BluetoothAvailability =>
+  real === 'locationOff' || real === 'locationDenied' ? real : 'ready';
 
 export function withSimulatedDevices(transport: Transport): Transport {
   const timer = { notify: null as Notify | null, drop: null as (() => void) | null };
@@ -134,6 +141,8 @@ export function withSimulatedDevices(transport: Transport): Transport {
     disconnect: dropping(cube),
   };
 
+  const watchReal = transport.watchAvailability;
+
   return {
     ...transport,
     search: async (onFound) => {
@@ -149,12 +158,10 @@ export function withSimulatedDevices(transport: Transport): Transport {
         return () => {};
       }
     },
-    // Without Bluetooth, searching still works, for the pretend devices. What a person can fix
-    // on old Androids (Location) still shows, as it would in a release build.
-    availability: async () => {
-      const real = await transport.availability();
-      return real === 'locationOff' || real === 'locationDenied' ? real : 'ready';
-    },
+    availability: async () => pretended(await transport.availability()),
+    watchAvailability: watchReal
+      ? (onChange) => watchReal((availability) => onChange(pretended(availability)))
+      : undefined,
     // So the app reconnects to them, as it does to real ones.
     known: async () => [
       ...(enabled || (await transport.availability()) !== 'ready'

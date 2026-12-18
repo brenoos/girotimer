@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { computeSessionStats } from '@/core/stats/session';
 import { useActiveSession, useDatabase } from '@/db/DatabaseProvider';
 import { useLiveQuery } from '@/db/firstLoad';
 import { listedSolve, sessions, solves, type ListedSolve } from '@/db/schema';
+import { useSessionSolves } from '@/db/useSessionSolves';
 import { useNotice } from '@/state/notice';
 import { usePreferences } from '@/state/preferences';
 import { Button } from '@/ui/components/Button';
@@ -85,14 +86,7 @@ export default function ShareScreen() {
     [parameters.solve],
   );
   const sessionId = parameters.solve ? picked[0]?.sessionId : active.id;
-  const { data: all } = useLiveQuery(
-    database
-      .select(listedSolve)
-      .from(solves)
-      .where(eq(solves.sessionId, sessionId ?? ''))
-      .orderBy(asc(solves.createdAt)),
-    [sessionId],
-  );
+  const { data: all } = useSessionSolves(sessionId ?? '');
   const { data: owners } = useLiveQuery(
     database
       .select()

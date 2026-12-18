@@ -1,9 +1,9 @@
 import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, withUnistyles } from 'react-native-unistyles';
 
 import { useUndo } from '@/state/undo';
 import { useZen } from '@/state/zen';
@@ -14,9 +14,12 @@ import { Text } from './Text';
 
 const VISIBLE_MS = 5000;
 
+const Working = withUnistyles(ActivityIndicator, (theme) => ({ color: theme.colors.paper }));
+
 /**
  * "Solve deleted · Undo" bar above the tab dock. Hides itself after 5s. Zen
  * mode has none of these, except on a tablet lying down: there it can delete.
+ * Work on many solves ("Deleting 130000 solves…") is said in it until it ends.
  */
 export function UndoNotice() {
   const { t: translate } = useTranslation();
@@ -29,7 +32,7 @@ export function UndoNotice() {
   const phoneLying = usePhoneLying();
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || notice.working) return;
     // Notices with their own action (not Undo) ask for more, so they stay longer.
     const visibleMs = notice.actionLabel ? VISIBLE_MS * 2 : VISIBLE_MS;
     const timer = setTimeout(() => dismiss(notice.id), visibleMs);
@@ -41,27 +44,32 @@ export function UndoNotice() {
   return (
     <View style={styles.anchor(phoneLying && onTimer)} pointerEvents="box-none">
       <Animated.View
-        key={notice.id}
-        entering={barEntering(reduceMotion, 180)}
+        key={notice.bar}
+        // Work shows at once: a bar coming in is hidden until its animation
+        // starts, and on web the work may hold the page before that.
+        entering={notice.working ? undefined : barEntering(reduceMotion, 180)}
         exiting={barExiting(reduceMotion, 140)}
         style={styles.bar}
         accessibilityLiveRegion="polite"
       >
+        {notice.working ? <Working size="small" /> : null}
         <Text variant="body" tone="paper" style={styles.message} numberOfLines={1}>
           {notice.message}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={() => {
-            notice.undo();
-            dismiss(notice.id);
-          }}
-        >
-          <Text variant="bodyStrong" tone="paper">
-            {notice.actionLabel ?? translate('common.undo')}
-          </Text>
-        </Pressable>
+        {notice.working ? null : (
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => {
+              notice.undo();
+              dismiss(notice.id);
+            }}
+          >
+            <Text variant="bodyStrong" tone="paper">
+              {notice.actionLabel ?? translate('common.undo')}
+            </Text>
+          </Pressable>
+        )}
       </Animated.View>
     </View>
   );

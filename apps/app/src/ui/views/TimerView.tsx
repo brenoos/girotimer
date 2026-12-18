@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { useHoldFirstPaint, useLiveQuery } from '@/db/firstLoad';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -36,7 +36,8 @@ import { numberForHeight, READY_SCALE } from '@/core/timer/numberSize';
 import { useActiveSession, useDatabase, useRepository } from '@/db/DatabaseProvider';
 import { requestPersistentStorage } from '@/db/persist';
 import { readRows } from '@/db/readRows';
-import { listedSolve, solveMovesColumn, solves } from '@/db/schema';
+import { solveMovesColumn, solves } from '@/db/schema';
+import { useSessionSolves } from '@/db/useSessionSolves';
 import { selectStageBests } from '@/db/stageBests';
 import { usePreferences } from '@/state/preferences';
 import { useFocusMode } from '@/state/focus';
@@ -61,6 +62,7 @@ import { TextField } from '@/ui/components/TextField';
 import { ZEN_BUTTON_SIZE, ZEN_GLYPH_SIZE, ZenButton } from '@/ui/components/ZenButton';
 import { fieldLine } from '@/ui/timer/fieldLine';
 import { ScrambleTokens } from '@/ui/timer/ScrambleTokens';
+import { useSessionBests } from '@/ui/timer/sessionBests';
 import { TimerCube, type CubeSpot } from '@/ui/timer/TimerCube';
 import { TimeEntry } from '@/ui/timer/TimeEntry';
 import { TimerDigits } from '@/ui/timer/TimerDigits';
@@ -179,15 +181,10 @@ export function TimerView({
   // Every solve of the session, oldest first. Only what the screen shows is
   // computed: three current measures over the tail and the best headline one
   // (ao5, or mo3 for 6x6 and 7x7).
-  const { data: all } = useLiveQuery(
-    database
-      .select(listedSolve)
-      .from(solves)
-      .where(eq(solves.sessionId, session.id))
-      .orderBy(asc(solves.createdAt)),
-    [session.id],
-  );
+  const { data: all } = useSessionSolves(session.id);
   const latest = all[all.length - 1];
+  const measures = useMemo(() => measuresFor(puzzle, longAverages), [puzzle, longAverages]);
+  const sessionBests = useSessionBests(all, measures);
   const averages = useMemo(
     () =>
       measuresFor(puzzle, false)
@@ -289,7 +286,7 @@ export function TimerView({
       puzzle,
       movesJson,
     };
-    const records = newRecords([...all, solve], measuresFor(puzzle, longAverages));
+    const records = newRecords([...all, solve], measures, sessionBests());
     const store = async (): Promise<void> => {
       try {
         await repository.addSolve(solve);

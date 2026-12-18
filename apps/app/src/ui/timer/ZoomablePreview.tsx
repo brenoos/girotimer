@@ -19,6 +19,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import type { PuzzleId } from '@/core/scramble';
 
+import { useLayer } from '../components/layers';
 import { fading } from '../fade';
 import { space } from '../tokens';
 import { useModalOrientations } from '../turning';
@@ -55,6 +56,9 @@ export function ZoomablePreview({
   const reduceMotion = useReducedMotion();
   const window = useWindowDimensions();
   const orientations = useModalOrientations();
+  // Over the timer like a sheet: Space doesn't start a solve under it, nor do
+  // the last solve's keys or zen's act there.
+  useLayer(origin !== null);
 
   const open = () => {
     if (!scramble) return;

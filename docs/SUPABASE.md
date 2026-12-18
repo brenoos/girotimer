@@ -174,7 +174,7 @@ Para desfazer, basta reaplicar o `sync_push` de `20261203125043_drills.sql` (as 
 
 ## 3. E-mail com o código
 
-O Supabase envia pelo SMTP do [Resend](https://resend.com), sem código nosso no meio. Com SMTP próprio, os modelos de e-mail são editáveis também no plano grátis ([regra de 03/06/2026](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier)). O Resend grátis aceita 3 domínios, 3.000 e-mails por mês e 100 por dia.
+O Supabase envia pelo SMTP do [Resend](https://resend.com), sem código nosso no meio. Com SMTP próprio, os modelos de e-mail são editáveis também no plano grátis ([regra de 03/06/2026](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier)). A conta do Resend, a mesma para os dois ambientes, está no plano Pro desde 17/12/2026: sem teto diário, com a cota mensal do plano (no painel do Resend). O grátis aceitava 3.000 e-mails por mês e só 100 por dia, ou seja, 100 entradas em aparelhos novos por dia.
 
 **O remetente é um só por ambiente**, em qualquer idioma (decisão de 30/11/2026): `code@account.girotimer.com` na produção, o único que as pessoas veem, e `code@account.girotimer.dev` no desenvolvimento ("Ambientes"). Com um endereço só, um golpe é mais fácil de reconhecer. Só o conteúdo muda de idioma.
 
@@ -358,7 +358,7 @@ O endereço de destino vai sempre pela variável `TARGET_DATABASE_URL`, definida
 
 ## Antes de publicar
 
-A cota (2.2) limita o que uma conta guarda; o que limita quantas contas um bot cria, e quantos e-mails ele faz sair, só se configura no painel. Nada disso está ligado ainda.
+A cota (2.2) limita o que uma conta guarda; o que limita quantas contas um bot cria, e quantos e-mails ele faz sair, só se configura no painel: os limites de envio e de verificação, depois o CAPTCHA, que espera o app.
 
 ### CAPTCHA no pedido de código
 
@@ -380,13 +380,15 @@ Em **Authentication → Sign In / Providers → Email**, **Email OTP Expiration 
 
 Em **Authentication → Rate Limits** (passar de um limite responde 429, que o app mostra como "muitos pedidos"):
 
-- **E-mails enviados por hora** (o projeto todo): com o SMTP do Resend dá para mudar; mantenha abaixo dos 100 por dia do Resend grátis, por exemplo 30 por hora.
+- **E-mails enviados por hora** (o projeto todo): **200** na produção (decisão de 17/12/2026, com o Resend Pro), uns 4.800 por dia, dentro da cota do plano; 30 no desenvolvimento. Este limite é do projeto inteiro: contra um bot ele não protege ninguém, só faz todo mundo ficar sem código quando estoura. Quem segura um bot são os dois limites por IP abaixo e, depois, o CAPTCHA. Se o uso crescer, suba este número junto com a cota do Resend.
 - **Pedidos de código por pessoa**: um a cada 60 s (padrão); mantenha.
-- **Entradas e cadastros por IP** (padrão 30 a cada 5 minutos) e **verificações de código por IP** (padrão 30 a cada 5 minutos): baixar para uns 10 dificulta adivinhar códigos e criar contas em série, sem atrapalhar quem erra o código uma ou duas vezes.
+- **Entradas e cadastros por IP** e **verificações de código por IP**: **10 a cada 5 minutos** (o padrão é 30). Dificulta adivinhar códigos e criar contas em série, sem atrapalhar quem erra o código uma ou duas vezes. Uma rede com muita gente atrás do mesmo IP (um campeonato, uma escola) divide esses 10: se aparecerem reclamações de "muitos pedidos" num lugar assim, é aqui que se sobe.
 
 ### Endereço do idioma
 
 Em **Authentication → URL Configuration → Redirect URLs**, conferir que `giro://email/*` continua na lista (3.4). Sem ele o Supabase troca o endereço pelo padrão e o modelo do e-mail cai no inglês.
+
+Na mesma página, o **Site URL** é o endereço da web do ambiente: `https://girotimer.app` na produção e `https://girotimer.dev` no desenvolvimento. Os e-mails não o usam, mas é para onde o Supabase manda quando um endereço não está na lista; o padrão do projeto novo, `http://localhost:3000`, não serve para ninguém.
 
 ### O resto
 

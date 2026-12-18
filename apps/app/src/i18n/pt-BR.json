@@ -69,6 +69,18 @@
     "deletedMany_zero": "Nenhuma solve apagada",
     "deletedMany_one": "{{count}} solve apagada",
     "deletedMany_other": "{{count}} solves apagadas",
+    "deleting_zero": "Apagando {{count}} solves…",
+    "deleting_one": "Apagando {{count}} solve…",
+    "deleting_other": "Apagando {{count}} solves…",
+    "restoring_zero": "Restaurando {{count}} solves…",
+    "restoring_one": "Restaurando {{count}} solve…",
+    "restoring_other": "Restaurando {{count}} solves…",
+    "moving_zero": "Movendo {{count}} solves para {{session}}…",
+    "moving_one": "Movendo {{count}} solve para {{session}}…",
+    "moving_other": "Movendo {{count}} solves para {{session}}…",
+    "movingBack_zero": "Devolvendo {{count}} solves…",
+    "movingBack_one": "Devolvendo {{count}} solve…",
+    "movingBack_other": "Devolvendo {{count}} solves…",
     "noOtherSession": "Nenhuma outra sessão de {{puzzle}}. Crie uma para mover estes tempos para lá.",
     "today": "Hoje",
     "yesterday": "Ontem",
@@ -229,6 +241,9 @@
     "exportCsvDetail": "CSV com uma linha por solve",
     "import": "Importar",
     "importDetail": "Um backup do Giro, ou uma exportação do csTimer ou do CubeTime. Nada daqui é substituído.",
+    "importing": "Importando…",
+    "importingMany": "Importando {{solves}}…",
+    "exporting": "Preparando o arquivo…",
     "exported_zero": "Nenhuma solve exportada.",
     "exported_one": "{{count}} solve exportada.",
     "exported_other": "{{count}} solves exportadas.",
@@ -788,7 +803,7 @@
   "privacy": {
     "title": "Política de privacidade",
     "updated": "Atualizada em {{date}}",
-    "intro": "O Giro é um timer de speedcubing. Esta política diz o que ele guarda, onde, e como apagar. Em resumo: sem conta, tudo fica no seu aparelho.",
+    "intro": "O Giro é um timer de speedcubing. Esta política diz o que ele guarda, onde, e como apagar. Em resumo: sem conta, seus tempos ficam no seu aparelho.",
     "link": "Política de privacidade",
     "signIn": "Seu e-mail serve só para você entrar.",
     "sections": {
@@ -798,7 +813,11 @@
       },
       "account": {
         "title": "Com uma conta",
-        "body": "A conta é opcional. Se você entrar, o Giro guarda seu e-mail e uma cópia das suas sessões, solves e treinos, para que sejam os mesmos em todos os seus aparelhos.\n\nQuem os guarda é o Supabase, o provedor de servidor do Giro, em São Paulo (região sa-east-1). O código para entrar é enviado ao seu e-mail pelo Resend, um provedor de e-mail com sede nos Estados Unidos, que usa seu endereço só para entregá-lo.\n\nUma vez por dia, o que está no servidor é copiado, para que seus tempos possam ser recuperados se algo der errado lá. Cada cópia fica guardada por 30 dias na Cloudflare e é feita nos servidores do GitHub, que não ficam com ela. As duas empresas têm sede nos Estados Unidos."
+        "body": "A conta é opcional. Se você entrar, o Giro guarda uma cópia das suas sessões, solves e treinos, para que sejam os mesmos em todos os seus aparelhos. Guarda também seu e-mail, o idioma dos e-mails que ele envia a você e um número aleatório para cada aparelho em que você entrar, para saber qual fez cada mudança.\n\nQuem os guarda é o Supabase, o provedor de servidor do Giro, em São Paulo (região sa-east-1). O código para entrar é enviado ao seu e-mail pelo Resend, um provedor de e-mail com sede nos Estados Unidos, que usa seu endereço só para entregá-lo e guarda um registro da entrega.\n\nUma vez por dia, o que está no servidor é copiado, para que seus tempos possam ser recuperados se algo der errado lá. Cada cópia fica guardada por 30 dias na Cloudflare e é feita nos servidores do GitHub, que não ficam com ela. As duas empresas têm sede nos Estados Unidos."
+      },
+      "updates": {
+        "title": "Atualizações e registros técnicos",
+        "body": "A Expo, uma empresa com sede nos Estados Unidos, entrega as atualizações do Giro. No iPhone, no iPad e no Android, o Giro pergunta à Expo se há uma versão nova cada vez que abre, e quando você volta a ele depois de uma hora ou mais. O pedido leva três coisas: um número aleatório criado quando o Giro foi instalado, que identifica aquela instalação e nada mais; a versão do app; e o seu endereço IP. Se uma atualização falhou ao abrir, leva também o erro. Nenhum dos seus tempos vai junto. A Expo guarda esses registros para entregar as atualizações e contar quantas instalações usam cada versão. O Giro também pergunta à App Store ou ao Google Play se saiu uma versão mais nova.\n\nComo a maioria dos serviços na internet, o Supabase (se você entrar numa conta), a Expo e a Cloudflare, que serve o site, guardam por um tempo limitado registros técnicos dos pedidos que recebem, com o endereço IP e o tipo de app ou navegador, para segurança e para encontrar falhas. O Giro não os usa para saber onde você está."
       },
       "bluetooth": {
         "title": "Smart cubes e timers",
@@ -806,11 +825,11 @@
       },
       "notDone": {
         "title": "O que o Giro não faz",
-        "body": "O Giro não vende nem compartilha seus dados, não usa sua localização e não pede acesso a contatos, fotos ou microfone."
+        "body": "O Giro não vende seus dados, não os usa para publicidade nem para rastrear você, não usa sua localização e não pede acesso a contatos, fotos ou microfone."
       },
       "purpose": {
         "title": "Para quê",
-        "body": "Seu e-mail serve só para você entrar, e seus dados sincronizados só para mostrá-los a você nos seus aparelhos. É o serviço que você pede ao entrar (LGPD, artigo 7º, V)."
+        "body": "Seu e-mail serve só para você entrar e gerenciar sua conta, e seus dados sincronizados só para mostrá-los a você nos seus aparelhos. É o serviço que você pede ao entrar (LGPD, artigo 7º, V). Os registros técnicos servem só para entregar atualizações, contar quantas instalações usam cada versão, manter o Giro seguro e corrigir falhas. Manter o app funcionando assim é legítimo interesse do Giro (LGPD, artigo 7º, IX)."
       },
       "deleting": {
         "title": "Como apagar seus dados",
@@ -822,7 +841,7 @@
       },
       "children": {
         "title": "Crianças",
-        "body": "O Giro é para pessoas a partir de 9 anos. Sem conta, seus dados ficam no aparelho. Para criar uma conta, quem tem menos de 12 anos precisa da autorização de um responsável."
+        "body": "O Giro pode ser usado por pessoas de qualquer idade. Sem conta, seus tempos ficam no aparelho. Para criar uma conta, quem tem menos de 12 anos precisa da autorização de um responsável."
       },
       "partner": {
         "title": "Loja indicada",

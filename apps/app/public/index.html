@@ -16,6 +16,7 @@
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <title>%WEB_TITLE%</title>
     <script src="/theme.js"></script>
+    <script src="/missing-code.js"></script>
     <style id="expo-reset">
       html,
       body {
@@ -107,6 +108,69 @@
         display: flex;
         height: 100%;
         flex: 1;
+      }
+      /* What missing-code.js draws when the app's code didn't come after its
+         last attempt, before the app's font and colors exist: FailureScreen's
+         look, in the colors of src/ui/tokens.ts (ink, graphite, paper). */
+      .giro-stalled {
+        --giro-ink: #000000;
+        --giro-graphite: #62676b;
+        --giro-paper: #f3f4f2;
+        margin: auto;
+        padding: 24px;
+        max-width: 320px;
+        text-align: center;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        color: var(--giro-ink);
+      }
+      @media (prefers-color-scheme: dark) {
+        .giro-stalled {
+          --giro-ink: #f3f4f2;
+          --giro-graphite: #9a9fa2;
+          --giro-paper: #000000;
+        }
+      }
+      html[data-theme='light'] .giro-stalled {
+        --giro-ink: #000000;
+        --giro-graphite: #62676b;
+        --giro-paper: #f3f4f2;
+      }
+      html[data-theme='dark'] .giro-stalled {
+        --giro-ink: #f3f4f2;
+        --giro-graphite: #9a9fa2;
+        --giro-paper: #000000;
+      }
+      .giro-stalled-title {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .giro-stalled-body {
+        margin: 8px 0 0;
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--giro-graphite);
+      }
+      .giro-stalled-action {
+        margin-top: 24px;
+        min-height: 44px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 999px;
+        background-color: var(--giro-ink);
+        color: var(--giro-paper);
+        font: inherit;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .giro-stalled-action:focus-visible {
+        outline: 2px solid var(--giro-ink);
+        outline-offset: 2px;
       }
     </style>
   </head>

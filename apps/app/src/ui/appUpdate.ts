@@ -72,6 +72,9 @@ async function look() {
   }
 }
 
+/** Only the web's page has a script waiting for the app to start. */
+export function announceStart(): void {}
+
 /** Native code never goes missing under a running app. */
 export function useReloadForMissingCode(error: Error): boolean {
   void error;

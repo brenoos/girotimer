@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.0.2](https://github.com/brenoos/giro/compare/v1.0.1...v1.0.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* Answer a missing web file with a 404 and recover a page whose code didn't load ([#74](https://github.com/brenoos/giro/issues/74)) ([69b9cd5](https://github.com/brenoos/giro/commit/69b9cd5d8a4bb4f3e8f37a744503d8eaedb6c46f))
+* Keep large histories working on the web ([#72](https://github.com/brenoos/giro/issues/72)) ([4428f39](https://github.com/brenoos/giro/commit/4428f391d785efc1c08da6953285b164a7d9c390))
+* Keep the web timer's keys and touches on the solve under way ([#67](https://github.com/brenoos/giro/issues/67)) ([943654c](https://github.com/brenoos/giro/commit/943654c36a87283f4d30fc86239af4bad46ac307))
+* Match the privacy policy and manifest to the App Store label ([#71](https://github.com/brenoos/giro/issues/71)) ([542bd96](https://github.com/brenoos/giro/commit/542bd96682b21bddb0e878a7e313b0f989c314ce))
+* Rescue the web database when the browser clears the site's storage ([#68](https://github.com/brenoos/giro/issues/68)) ([7677bab](https://github.com/brenoos/giro/commit/7677bab15a6bab5ad6bd0d570f11b1c810ee73df))
+* Say in the privacy policy that Giro is for any age ([#73](https://github.com/brenoos/giro/issues/73)) ([ef1046d](https://github.com/brenoos/giro/commit/ef1046dc86d3877f11223c9d311b2c4f669f5f03))
+* Send the Oncube link to the store's search for smart cubes ([#75](https://github.com/brenoos/giro/issues/75)) ([974da13](https://github.com/brenoos/giro/commit/974da132cb6712013549afdfa9a3375a554fb7ca))
+* Show the Bluetooth search as soon as Bluetooth is ready ([#69](https://github.com/brenoos/giro/issues/69)) ([4e9a384](https://github.com/brenoos/giro/commit/4e9a38424c0ab78f327179b39b0d662027a9919f))
+
+
+### Performance Improvements
+
+* Read only the solves that changed after each stop ([#76](https://github.com/brenoos/giro/issues/76)) ([85ade7f](https://github.com/brenoos/giro/commit/85ade7f88c4f4aac93e269f467dd85cd174ab6fc))
+
 ## [1.0.1](https://github.com/brenoos/giro/compare/v1.0.0...v1.0.1) (2026-12-17)
 
 

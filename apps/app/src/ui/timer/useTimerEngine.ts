@@ -20,6 +20,8 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import type { DeviceKind } from '@/core/devices/identify';
 import { formatDuration, type Penalty, type Precision } from '@/core/format/time';
 import type { SmartTimerEvent } from '@/core/smartTimer/types';
+import { createClickGuard, type MouseEventType } from '@/core/timer/clickGuard';
+import { keyDown, keyUp, type KeyAction } from '@/core/timer/keys';
 import {
   initialTimerState,
   INSPECTION_WARNINGS,
@@ -488,39 +490,62 @@ export function useTimerEngine({
       target instanceof HTMLElement &&
       (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
-    const down = (event: KeyboardEvent) => {
-      if (isTyping(event.target)) return;
-      // With a menu or a sheet over it, no key starts a solve; a running one still stops.
-      if (hasLayer() && state.get().phase === 'idle') return;
-      if (event.code === 'Space') {
+    // Captured on the window, before anything else on the page: a key that is
+    // the timer's goes no further. The key that stops a solve brings the last
+    // solve's keys back (`useSolveShortcuts`), and they heard it too.
+    const act = (event: KeyboardEvent, { event: type, taken }: KeyAction) => {
+      if (taken) {
         event.preventDefault();
         event.stopPropagation();
       }
-      if (event.repeat) return;
-      if (event.key === 'Escape') return dispatch({ type: 'cancel' });
-      if (event.code === 'Space' || state.get().phase === 'running') {
-        event.preventDefault();
-        dispatch({ type: 'press', at: now() });
-      }
+      if (type === 'cancel') dispatch({ type });
+      else if (type !== null) dispatch({ type, at: now() });
+    };
+    const down = (event: KeyboardEvent) => {
+      if (isTyping(event.target)) return;
+      act(event, keyDown(state.get().phase, event, hasLayer()));
     };
     const up = (event: KeyboardEvent) => {
       if (isTyping(event.target)) return;
-      const phase = state.get().phase;
-      if (event.code === 'Space' || phase === 'stopping') {
-        event.preventDefault();
-        if (event.code === 'Space') event.stopPropagation();
-        dispatch({ type: 'release', at: now() });
-      }
+      act(event, keyUp(state.get().phase, event));
     };
-    window.addEventListener('keydown', down, { capture: true });
-    window.addEventListener('keyup', up, { capture: true });
+
+    // A touch that lands while a solve is under way is the timer's, and so is
+    // the click the browser makes of it once the finger leaves (see `clickGuard`):
+    // only where the timer takes touches, over the whole screen then (`surface`).
+    // A cube's training has none, and its buttons (Restart, End) work mid-solve.
+    const takesTouches = surface !== null;
+    const guard = createClickGuard();
+    const pointerDown = () => guard.down(takesTouches && state.get().phase !== 'idle');
+    const pointerUp = () => guard.up(now());
+    const mouse = (event: MouseEvent) => {
+      if (!guard.swallows(event.type as MouseEventType, now())) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    const capture = { capture: true };
+    const listeners = [
+      ['keydown', down],
+      ['keyup', up],
+      ['pointerdown', pointerDown],
+      ['pointerup', pointerUp],
+      ['pointercancel', pointerUp],
+      ['mousedown', mouse],
+      ['mouseup', mouse],
+      ['click', mouse],
+    ] as const;
+    for (const [type, listener] of listeners) {
+      window.addEventListener(type, listener as EventListener, capture);
+    }
     return () => {
-      window.removeEventListener('keydown', down, { capture: true });
-      window.removeEventListener('keyup', up, { capture: true });
+      for (const [type, listener] of listeners) {
+        window.removeEventListener(type, listener as EventListener, capture);
+      }
     };
     // dispatch only reads shared values, so it doesn't need to be a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, screenFocused, manual]);
+  }, [state, screenFocused, manual, surface]);
 
   // Leaving the screen mid-solve: cancel and bring the chrome back.
   useEffect(
