@@ -13,16 +13,17 @@
 module.exports = {
   globDirectory: 'dist/',
   globPatterns: ['**/*.{html,js,css,json,png,ttf,wasm,ico}'],
-  // Not the app: the hosts' own files (also the 404 pages), the privacy
-  // policy's pages and their copy of the fonts (the app's own come once, from
-  // assets/), the source code's zip, the third-party notices and the export's
-  // metadata.
+  // Not the app: the hosts' own files (also the 404 pages), the pages of the
+  // privacy policy and of the terms of use and their copy of the fonts (the
+  // app's own come once, from assets/), the source code's zip, the third-party
+  // notices and the export's metadata.
   globIgnores: [
     'serve.json',
     '_headers',
     '_expo/404.html',
     'assets/404.html',
     'privacy-policy*.html',
+    'terms-of-service*.html',
     'metadata.json',
     'fonts/**',
     '**/*.map',
@@ -41,9 +42,17 @@ module.exports = {
   inlineWorkboxRuntime: true,
   navigateFallback: '/index.html',
   // Not the app: a file of the app that is missing (another version's: a 404,
-  // see below), the privacy policy (the address the stores link to), the
-  // third-party notices and the source code's zip (never precached either).
-  navigateFallbackDenylist: [/^\/_expo\//, /^\/assets\//, /^\/privacy-policy/, /\.txt$/, /\.zip$/],
+  // see below), the privacy policy and the terms of use (the addresses the
+  // stores link to), the third-party notices and the source code's zip (never
+  // precached either).
+  navigateFallbackDenylist: [
+    /^\/_expo\//,
+    /^\/assets\//,
+    /^\/privacy-policy/,
+    /^\/terms-of-service/,
+    /\.txt$/,
+    /\.zip$/,
+  ],
   clientsClaim: true,
   skipWaiting: false,
   runtimeCaching: [

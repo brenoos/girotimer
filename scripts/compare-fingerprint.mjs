@@ -39,6 +39,16 @@ const measure = (checkoutRoot, platform) =>
 const describe = (source) => ('filePath' in source ? source.filePath : source.id);
 
 /**
+ * The source a change is about: the one it leaves, or the one it took away.
+ * @param {import('@expo/fingerprint').FingerprintDiffItem} change
+ */
+function sourceOf(change) {
+  if (change.op === 'added') return change.addedSource;
+  if (change.op === 'removed') return change.removedSource;
+  return change.afterSource;
+}
+
+/**
  * One line per source; a source removed and added again (a package whose
  * contents changed) is one change.
  * @param {import('@expo/fingerprint').FingerprintDiffItem[]} changes
@@ -47,13 +57,7 @@ export function describeChanges(changes) {
   /** @type {Map<string, string>} */
   const kinds = new Map();
   for (const change of changes) {
-    const source =
-      change.op === 'added'
-        ? change.addedSource
-        : change.op === 'removed'
-          ? change.removedSource
-          : change.afterSource;
-    const name = describe(source);
+    const name = describe(sourceOf(change));
     kinds.set(name, kinds.has(name) ? 'changed' : change.op);
   }
   return [...kinds].map(([name, kind]) => `${kind}: \`${name}\``);

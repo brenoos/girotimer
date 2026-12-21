@@ -48,7 +48,8 @@ expo, expo-application, expo-clipboard, expo-constants, expo-crypto,
 expo-document-picker, expo-file-system, expo-font, expo-haptics,
 expo-keep-awake, expo-linking, expo-localization, expo-router,
 expo-secure-store, expo-sharing, expo-speech, expo-splash-screen,
-expo-sqlite, expo-status-bar, expo-system-ui, expo-updates
+expo-sqlite, expo-status-bar, expo-store-review, expo-system-ui,
+expo-updates
 Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
 
 react, react-dom, react-native

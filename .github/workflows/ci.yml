@@ -17,21 +17,36 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # id-token is for the remote cache below: GitHub's own token for this job,
+    # which Vercel exchanges for a short-lived one. No key is stored anywhere.
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The whole history, so the check for keys sees every commit.
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Turborepo's passes shared by every run (Vercel Remote Cache): what a pull
+      # request passed is not run again on main after its merge, nor on another
+      # pull request. Without it (the team's variable or Vercel's policy
+      # missing, Vercel out of reach) the checks run as before, with GitHub's
+      # cache below.
+      - uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+        if: ${{ vars.TURBO_TEAM != '' }}
+        continue-on-error: true
+        with:
+          team: ${{ vars.TURBO_TEAM }}
       # Turborepo's passes from earlier runs (this branch's, or main's): a task
       # whose inputs in turbo.json didn't change is not run again. It holds
       # only the tasks' logs. GitHub keeps what a pull request saves to itself.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
@@ -40,7 +55,7 @@ jobs:
       # and build:web). Metro goes by each file's contents, but not by what it
       # doesn't track: the packages, its own settings and Babel's, and the texts
       # inlined in a file (.sql, .txt, LICENSE). Those start it from nothing.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: /tmp/metro-cache
           key: metro-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/app/package.json', 'apps/app/app.json', 'apps/app/*.config.js', 'apps/app/src/**/*.sql', 'apps/app/public/*.txt', 'LICENSE') }}-${{ github.sha }}
@@ -55,7 +70,7 @@ jobs:
           TURBO_CONCURRENCY: 1
       # Saved even when a check fails, so the next run repeats only what failed:
       # Turborepo keeps passes, never failures.
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: ${{ !cancelled() }}
         with:
           path: .turbo/cache

@@ -1,13 +1,16 @@
-// Writes the privacy policy's public pages, the address the stores ask for,
-// from the same texts the app shows (apps/app/src/i18n, apps/app/src/core/legal):
+// Writes the public pages of the privacy policy and of the terms of use, the
+// addresses the stores ask for, from the same texts the app shows
+// (apps/app/src/i18n, apps/app/src/core/legal):
 //
-//   apps/app/dist/privacy-policy.html         English
-//   apps/app/dist/privacy-policy.pt-BR.html   Portuguese
+//   apps/app/dist/privacy-policy.html            English
+//   apps/app/dist/privacy-policy.pt-BR.html      Portuguese
+//   apps/app/dist/terms-of-service.html          English
+//   apps/app/dist/terms-of-service.pt-BR.html    Portuguese
 //   apps/app/dist/fonts/               Manrope, served from the site itself
 //
 // Run by `pnpm run build:web` after the export, so nothing here is kept twice
-// in the repository. Not /privacy: that is the app's own page, and hosts that
-// drop ".html" (Cloudflare Pages) would serve this one there instead.
+// in the repository. Not /privacy or /terms: those are the app's own pages, and
+// hosts that drop ".html" (Cloudflare Pages) would serve these there instead.
 //
 //   node scripts/make-privacy.mjs [output folder, apps/app/dist by default]
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -29,6 +32,8 @@ import {
   LEGAL,
   PRIVACY_SECTIONS,
   privacyDate,
+  TERMS_SECTIONS,
+  termsDate,
   textParagraphs,
 } from '../apps/app/src/core/legal/legal.ts';
 import { PARTNER_STORE } from '../apps/app/src/core/partner.ts';
@@ -38,21 +43,36 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const requireFromApp = createRequire(new URL('../apps/app/package.json', import.meta.url));
 const read = (file) => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
 
-/** Each page: its language, the language's own name, its address and its texts. */
-export const PAGES = [
-  {
-    language: 'en-US',
-    name: 'English',
-    file: 'privacy-policy.html',
-    texts: read('apps/app/src/i18n/en-US.json'),
-  },
+/** Each language of the pages: its own name, the end of each address and its texts. */
+const LANGUAGES = [
+  { language: 'en-US', name: 'English', suffix: '', texts: read('apps/app/src/i18n/en-US.json') },
   {
     language: 'pt-BR',
     name: 'Português',
-    file: 'privacy-policy.pt-BR.html',
+    suffix: '.pt-BR',
     texts: read('apps/app/src/i18n/pt-BR.json'),
   },
 ];
+
+/** Each text: its key in src/i18n, its sections, its date and the start of its address. */
+export const DOCUMENTS = [
+  { key: 'privacy', sections: PRIVACY_SECTIONS, date: privacyDate, file: 'privacy-policy' },
+  { key: 'terms', sections: TERMS_SECTIONS, date: termsDate, file: 'terms-of-service' },
+];
+
+/** Each page: its text, its language, its address and the same text's other language. */
+export const PAGES = DOCUMENTS.flatMap((document) =>
+  LANGUAGES.map((language) => ({
+    ...language,
+    document,
+    file: `${document.file}${language.suffix}.html`,
+  })),
+).map((page, _index, pages) => ({
+  ...page,
+  other: pages.find(
+    (candidate) => candidate.document === page.document && candidate.language !== page.language,
+  ),
+}));
 
 const WEIGHTS = [
   { weight: 500, name: 'Manrope_500Medium' },
@@ -96,11 +116,11 @@ const colors = (scheme) => {
   ].join(' ');
 };
 
-/** The whole page of one language. */
-export function renderPrivacy(page) {
-  const { language, texts } = page;
-  const other = PAGES.find((candidate) => candidate !== page);
-  const privacy = texts.privacy;
+/** The whole page of one text in one language. */
+export function renderPage(page) {
+  const { language, texts, document } = page;
+  const { other } = page;
+  const legal = texts[document.key];
   const address = contactAddress(language);
   const email = address ? `<a href="mailto:${escape(address)}">${escape(address)}</a>` : '—';
   const values = {
@@ -109,13 +129,15 @@ export function renderPrivacy(page) {
     email,
     store: escape(PARTNER_STORE.name),
   };
-  const sections = PRIVACY_SECTIONS.map((key) => {
-    const section = privacy.sections[key];
-    const body = textParagraphs(section.body)
-      .map((paragraph) => `      <p>${fill(paragraph, values)}</p>`)
-      .join('\n');
-    return `    <section>\n      <h2>${escape(section.title)}</h2>\n${body}\n    </section>`;
-  }).join('\n');
+  const sections = document.sections
+    .map((key) => {
+      const section = legal.sections[key];
+      const body = textParagraphs(section.body)
+        .map((paragraph) => `      <p>${fill(paragraph, values)}</p>`)
+        .join('\n');
+      return `    <section>\n      <h2>${escape(section.title)}</h2>\n${body}\n    </section>`;
+    })
+    .join('\n');
   const fontFaces = WEIGHTS.map(
     ({ weight, name }) =>
       `      @font-face { font-family: Manrope; font-weight: ${weight}; font-display: swap; src: url(/fonts/${name}.ttf) format('truetype'); }`,
@@ -130,7 +152,7 @@ export function renderPrivacy(page) {
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="${palettes.light.paper}" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="${palettes.dark.paper}" media="(prefers-color-scheme: dark)" />
-    <title>Giro – ${escape(privacy.title)}</title>
+    <title>Giro – ${escape(legal.title)}</title>
     <link rel="alternate" hreflang="${other.language}" href="/${other.file}" />
     <link rel="icon" href="/favicon.ico" />
     <style>
@@ -169,9 +191,9 @@ ${fontFaces}
       <a class="lockup" href="/">${markSvg()}Giro</a>
       <a class="language" href="/${other.file}" hreflang="${other.language}" lang="${other.language}">${escape(other.name)}</a>
     </header>
-    <h1>${escape(privacy.title)}</h1>
-    <p class="updated">${escape(privacy.updated.replace('{{date}}', privacyDate(language)))}</p>
-    <p class="intro">${escape(privacy.intro)}</p>
+    <h1>${escape(legal.title)}</h1>
+    <p class="updated">${escape(legal.updated.replace('{{date}}', document.date(language)))}</p>
+    <p class="intro">${escape(legal.intro)}</p>
 ${sections}
     <footer>${escape(texts.about.copyright.replace('{{years}}', copyrightYears(new Date())).replace('{{owner}}', LEGAL.owner))}</footer>
     </main>
@@ -193,6 +215,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       path.join(output, 'fonts', `${name}.ttf`),
     );
   }
-  for (const page of PAGES) writeFileSync(path.join(output, page.file), renderPrivacy(page));
-  console.log(`Privacy policy: ${PAGES.map((page) => page.file).join(', ')} in ${output}`);
+  for (const page of PAGES) writeFileSync(path.join(output, page.file), renderPage(page));
+  console.log(`Legal pages: ${PAGES.map((page) => page.file).join(', ')} in ${output}`);
 }

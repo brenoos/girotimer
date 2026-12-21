@@ -329,6 +329,11 @@ export default function SettingsScreen() {
               label: translate('about.privacy'),
               onPress: () => router.push('/privacy'),
             },
+            {
+              key: 'terms',
+              label: translate('about.terms'),
+              onPress: () => router.push('/terms'),
+            },
           ]}
         />
       </Group>

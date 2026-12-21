@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.2.0](https://github.com/brenoos/giro/compare/v1.1.0...v1.2.0) (2026-12-20)
+
+
+### Features
+
+* Ask for a store review once, after a best ([#91](https://github.com/brenoos/giro/issues/91)) ([d3022e9](https://github.com/brenoos/giro/commit/d3022e997963985228c3b60dab4150c7c2cedc1f))
+* Link to Giro on the App Store from the web app ([#85](https://github.com/brenoos/giro/issues/85)) ([bd4c0ad](https://github.com/brenoos/giro/commit/bd4c0ad052f9f65388134177060b81bfc45afa5f))
+
+
+### Bug Fixes
+
+* Say hello to QiYi cubes in short writes in Chrome on Android ([#84](https://github.com/brenoos/giro/issues/84)) ([6c93576](https://github.com/brenoos/giro/commit/6c93576aa50ec927a957a8c581a67c823ded4adc))
+* Say that Bluetooth is off at the top of its screen, in a block of its own ([#87](https://github.com/brenoos/giro/issues/87)) ([4f7557a](https://github.com/brenoos/giro/commit/4f7557a60c099ac948155af766faf9eabe3a4c66))
+* Show the version of the code that is running in About, also after an update over the air ([#88](https://github.com/brenoos/giro/issues/88)) ([27de5e1](https://github.com/brenoos/giro/commit/27de5e14f3f0ec6fa0efb3df048824091071fe1e))
+
+## [1.1.0](https://github.com/brenoos/giro/compare/v1.0.2...v1.1.0) (2026-12-18)
+
+
+### Features
+
+* Terms of service, in the app and on the site ([#78](https://github.com/brenoos/giro/issues/78)) ([e7663aa](https://github.com/brenoos/giro/commit/e7663aa338c9378f7dcdab4319bc3af14e207529))
+
+
+### Bug Fixes
+
+* Know QiYi's other smart cubes by their names ([#83](https://github.com/brenoos/giro/issues/83)) ([36c1f7d](https://github.com/brenoos/giro/commit/36c1f7d313f2cef80b097e795b1a54d17dba922f))
+* Stop telling Chrome on iPhone and iPad to use Chrome for Bluetooth ([#82](https://github.com/brenoos/giro/issues/82)) ([2fa3bd0](https://github.com/brenoos/giro/commit/2fa3bd09908fba7255942a21b199b8c789f23909))
+
 ## [1.0.2](https://github.com/brenoos/giro/compare/v1.0.1...v1.0.2) (2026-12-18)
 
 

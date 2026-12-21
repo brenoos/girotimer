@@ -316,7 +316,9 @@
     "addressInvalid": "Um endereço tem seis pares de letras e números, como AB:12:34:CD:56:EF.",
     "address": "Endereço {{address}}",
     "unsupportedWeb": "Este navegador não usa Bluetooth. Use o Chrome ou o Edge, ou o app Giro no iPhone ou Android.",
+    "unsupportedAppleWeb": "No iPhone e no iPad, nenhum navegador usa Bluetooth. Use o app Giro, ou o Chrome ou o Edge num computador ou num Android.",
     "unsupported": "O Bluetooth não está disponível neste aparelho.",
+    "offTitle": "O Bluetooth está desligado",
     "off": "Ligue o Bluetooth para conectar seu cubo ou timer.",
     "unauthorized": "O Giro não tem permissão para usar o Bluetooth. Permita nos Ajustes.",
     "openSettings": "Abrir Ajustes",
@@ -771,7 +773,8 @@
   "androidBluetooth": {
     "locationDenied": "Nesta versão do Android, achar um cubo ou timer exige a permissão de Localização. O Giro não usa onde você está: permita nas configurações do Android e volte aqui.",
     "locationOff": "Nesta versão do Android, achar um cubo ou timer exige a Localização ligada. Ligue e volte aqui.",
-    "openLocationSettings": "Abrir Localização"
+    "openLocationSettings": "Abrir Localização",
+    "openBluetoothSettings": "Abrir Bluetooth"
   },
   "about": {
     "title": "Sobre",
@@ -791,7 +794,12 @@
     "sourceZip": "Código desta versão",
     "privacy": "Política de privacidade",
     "privacyDetail": "O que o Giro guarda e como apagar",
+    "terms": "Termos de uso",
+    "termsDetail": "As regras para usar o Giro",
     "contact": "Contato",
+    "rate": "Avaliar o Giro",
+    "rateAppStore": "Na App Store",
+    "rateGooglePlay": "No Google Play",
     "open": "Sobre o Giro"
   },
   "licenses": {
@@ -833,7 +841,7 @@
       },
       "deleting": {
         "title": "Como apagar seus dados",
-        "body": "Com a conta aberta, Ajustes → Conta → Apagar conta apaga na hora a conta e tudo o que há nela no servidor (as cópias diárias que ainda os têm são apagadas depois de 30 dias). Os tempos do seu aparelho continuam lá, até você apagá-los ou apagar o app.\n\nSem conta, não há nada no servidor para apagar."
+        "body": "Com a conta aberta, Ajustes → Conta → Apagar conta apaga na hora a conta e tudo o que há nela no servidor (as cópias diárias que ainda os têm são apagadas depois de 30 dias). Os tempos do seu aparelho continuam lá, até você apagá-los ou apagar o app.\n\nSem o app, escreva para {{email}} a partir do e-mail da conta, pedindo para apagá-la. A conta e tudo o que há nela no servidor são apagados em até 15 dias (as cópias diárias que ainda os têm, 30 dias depois).\n\nSem conta, não há nada no servidor para apagar."
       },
       "rights": {
         "title": "Seus direitos",
@@ -854,6 +862,61 @@
       "contact": {
         "title": "Contato",
         "body": "O Giro é feito por {{owner}} (CNPJ {{cnpj}}), responsável pelos seus dados. Escreva para {{email}}."
+      }
+    }
+  },
+  "terms": {
+    "title": "Termos de uso",
+    "updated": "Atualizados em {{date}}",
+    "intro": "Estes termos valem para quem usa o Giro, no app ou no site. Usar o Giro é concordar com eles; se não concordar, não use. O que o Giro guarda sobre você está na política de privacidade.",
+    "sections": {
+      "service": {
+        "title": "O Giro",
+        "body": "O Giro é um timer de speedcubing feito por {{owner}} (CNPJ {{cnpj}}). Ele é gratuito e funciona sem conta: cronometra solves, gera scrambles, calcula médias e estatísticas, conecta smart cubes e smart timers e ajuda a treinar casos."
+      },
+      "license": {
+        "title": "Software livre",
+        "body": "O código do Giro é software livre, sob a Licença Pública Geral GNU, versão 3 ou (a seu critério) qualquer versão posterior. É ela que rege o código: você pode copiá-lo, estudá-lo, modificá-lo e redistribuí-lo nos termos dela, e nada aqui tira um direito que ela lhe dá.\n\nEstes termos tratam do uso do app e dos serviços que vêm com ele, como a conta e a sincronização. A licença do código não dá direito de usar o nome e a marca do Giro."
+      },
+      "account": {
+        "title": "Conta",
+        "body": "A conta é opcional e serve para ter os mesmos dados em todos os seus aparelhos. Para entrar, o Giro envia um código ao seu e-mail: cuide do acesso a ele, porque quem o tiver pode entrar na sua conta. Quem tem menos de 12 anos precisa da autorização de um responsável para criar uma.\n\nVocê pode apagar a conta quando quiser, em Ajustes → Conta → Apagar conta."
+      },
+      "use": {
+        "title": "Uso permitido",
+        "body": "Não use o Giro para atacar ou sobrecarregar os servidores dele, para entrar sem permissão na conta de outra pessoa nem para fazer pedidos automáticos ao servidor fora do app. Uma conta usada assim pode ser suspensa ou apagada."
+      },
+      "data": {
+        "title": "Seus dados",
+        "body": "Seus tempos e o que mais você registra no Giro são seus. O Giro só os guarda e os mostra a você, como diz a política de privacidade.\n\nFaça backups (Ajustes → Exportar backup): sem conta, seus dados existem só no aparelho, e na web o navegador pode apagá-los."
+      },
+      "devices": {
+        "title": "Smart cubes e timers",
+        "body": "O Giro se conecta pelo Bluetooth a aparelhos de outras marcas. Ele não é feito nem aprovado pelos fabricantes desses aparelhos, e não há garantia de que todo modelo ou versão funcione com ele.\n\nOs tempos registrados no Giro não são oficiais: em competições, valem as regras e os juízes da WCA."
+      },
+      "partner": {
+        "title": "Loja indicada",
+        "body": "O Giro indica a loja {{store}} e recebe comissão pelas compras feitas com o cupom ou o link do app. A compra, a entrega, as trocas e a garantia são entre você e a {{store}}, nas condições dela."
+      },
+      "availability": {
+        "title": "Disponibilidade",
+        "body": "O Giro pode mudar, ganhar ou perder recursos. A conta e a sincronização podem ficar fora do ar por um tempo; se um dia deixarem de existir, o app avisa com antecedência, para que você possa exportar seus dados."
+      },
+      "liability": {
+        "title": "Responsabilidade",
+        "body": "O Giro é gratuito e vem sem garantia, na medida permitida por lei, como diz a licença. {{owner}} não responde por perdas de dados ou outros danos que venham do uso do app, salvo quando a lei não permite essa limitação, como no Código de Defesa do Consumidor."
+      },
+      "law": {
+        "title": "Lei aplicável",
+        "body": "Estes termos seguem as leis do Brasil e não tiram nenhum direito que a lei do seu país dá a você como consumidor. Um consumidor pode recorrer à Justiça do lugar onde mora; nos demais casos, vale o foro da comarca de Atibaia (SP)."
+      },
+      "changes": {
+        "title": "Mudanças",
+        "body": "Se estes termos mudarem, a versão nova é publicada aqui com a data. Se a mudança for importante, o app avisa antes de ela valer."
+      },
+      "contact": {
+        "title": "Contato",
+        "body": "Dúvidas sobre estes termos: escreva para {{email}}."
       }
     }
   },

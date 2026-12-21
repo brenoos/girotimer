@@ -71,6 +71,14 @@ const SERVICES = [
 const ADVERTISEMENT_MS = 1500;
 
 /**
+ * Chrome on Android keeps Bluetooth's first packets, of 20 bytes, and a page
+ * can't ask for longer ones: a longer write never reaches the device. On
+ * computers the system settles on longer packets by itself.
+ */
+const WRITE_LIMIT =
+  typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent) ? 20 : undefined;
+
+/**
  * A device's address is only in its advertisements, which browsers show
  * behind a flag. Listen briefly when possible; otherwise it comes from the
  * name, or is typed in.
@@ -193,6 +201,7 @@ export const transport: Transport = {
       write: async (service, characteristic, bytes) => {
         await (await characteristicFor(service, characteristic)).writeValue(new Uint8Array(bytes));
       },
+      ...(WRITE_LIMIT ? { writeLimit: WRITE_LIMIT } : {}),
       disconnect: async () => {
         closed = true;
         browserDevice.removeEventListener('gattserverdisconnected', handleDisconnect);

@@ -468,18 +468,21 @@ export const qiyiProtocol: CubeProtocol = {
   service: QIYI_CUBE_SERVICE,
   state: QIYI_CUBE_CHARACTERISTIC,
   command: QIYI_CUBE_CHARACTERISTIC,
+  piece: BLOCK,
   needsAddress: true,
   open: openSession,
 };
 
 /**
  * Whether a device announced by this name is a cube of this protocol. The
- * description says nothing about names; the ones known are "QY-QYSC-S-A0E6"
- * and "XMD-TornadoV4-i-034C". Anything may follow the name, if it can't be
- * part of it.
+ * description says nothing about names; the ones seen are "QY-QYSC-S-A0E6",
+ * "QY-MProV3-i-1B8C" and "XMD-TornadoV4-i-034C": the maker, the model, and the
+ * end of the address. So any model of QiYi's is taken, but its timers
+ * ("QY-Timer…", "QY-Adapter…"), and the services say whether it is a cube.
+ * Anything may follow the name, if it can't be part of it.
  */
 export function isQiyiCubeName(name: string): boolean {
-  return /^(QY-QYSC(-[A-Z0-9]+)*|XMD(-[A-Z0-9]+)+)-[0-9A-F]{4}(?![A-Z0-9-])/i.test(
+  return /^(QY-(?!Timer|Adapter)[A-Z0-9]+(-[A-Z0-9]+)*|XMD(-[A-Z0-9]+)+)-[0-9A-F]{4}(?![A-Z0-9-])/i.test(
     name.trimStart(),
   );
 }

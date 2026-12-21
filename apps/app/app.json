@@ -3,7 +3,7 @@
     "name": "Giro",
     "slug": "giro-timer",
     "scheme": "giro",
-    "version": "1.0.2",
+    "version": "1.2.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",

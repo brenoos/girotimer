@@ -26,14 +26,12 @@ it('forces no version that is already out', () => {
   const forced = configuration['release-as'];
   if (forced === undefined) return;
   const parts = (/** @type {string} */ version) => version.split('.').map(Number);
-  const [forcedMajor, forcedMinor, forcedPatch] = parts(forced);
-  const [major, minor, patch] = parts(manifest);
-  const ahead =
-    forcedMajor !== major
-      ? forcedMajor > major
-      : forcedMinor !== minor
-        ? forcedMinor > minor
-        : forcedPatch > patch;
+  const current = parts(manifest);
+  // The first part that differs decides; all equal is not ahead.
+  const difference = parts(forced)
+    .map((part, index) => part - current[index])
+    .find((gap) => gap !== 0);
+  const ahead = difference !== undefined && difference > 0;
   expect(ahead, `release-as ${forced} is not above ${manifest}: remove it`).toBe(true);
 });
 

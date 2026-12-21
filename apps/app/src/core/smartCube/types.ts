@@ -57,6 +57,11 @@ export type CubeProtocol = {
   state: string;
   /** Written to; may be the same as `state`. */
   command: string;
+  /**
+   * Where a packet can be taken apart for a link whose writes are short
+   * (`writesOf`): the cipher's block, when the cube reads block by block.
+   */
+  piece?: number;
   /** Whether reading the cube needs its Bluetooth address. */
   needsAddress: boolean;
   /** `address` is six bytes, most significant first; [] when it isn't needed. */

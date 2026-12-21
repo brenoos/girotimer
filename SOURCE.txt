@@ -1,5 +1,5 @@
-Giro 1.0.2, source code
-Commit b40ad05, 2026-12-18.
+Giro 1.2.0, source code
+Commit 12d816d, 2026-12-19.
 
 Giro's own code is free software under the GPL-3.0 or later: see LICENSE,
 and apps/app/public/third-party.txt for the works it includes. One of them,

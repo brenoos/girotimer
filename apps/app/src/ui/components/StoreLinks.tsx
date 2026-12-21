@@ -1,6 +1,8 @@
 import { Linking, Platform, Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import { isAppleTouchDevice } from '@/core/devices/browser';
+
 import { STORE_URLS } from '../stores';
 import { Text } from './Text';
 
@@ -8,13 +10,8 @@ type Store = { key: 'appStore' | 'googlePlay'; label: string; url: string };
 
 /** The stores worth showing on this device: its own, or both on a computer. */
 function storesHere(): Store[] {
-  const agent = Platform.OS === 'web' ? navigator.userAgent : '';
-  const android = /Android/.test(agent);
-  // iPadOS reports itself as a Mac; touch tells them apart.
-  const apple =
-    !android &&
-    (/iPad|iPhone|iPod/.test(agent) ||
-      (Platform.OS === 'web' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  const android = Platform.OS === 'web' && /Android/.test(navigator.userAgent);
+  const apple = Platform.OS === 'web' && isAppleTouchDevice(navigator);
   const all: (Store | null)[] = [
     STORE_URLS.appStore && !android
       ? { key: 'appStore', label: 'App Store', url: STORE_URLS.appStore }

@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import type { FoundDevice } from '@/bluetooth/types';
+import type { BluetoothAvailability, FoundDevice } from '@/bluetooth/types';
 import { SOLVED } from '@/core/cube/state';
+import { isAppleTouchDevice } from '@/core/devices/browser';
 import { formatAddress, likelyKind, type DeviceKind } from '@/core/devices/identify';
 import { isGanCubeName } from '@/core/smartCube/gan';
 import { LOW_BATTERY, useDevice } from '@/state/device';
@@ -82,6 +83,7 @@ function Devices({ onAlign }: { onAlign: () => void }) {
   const kind = useDevice((store) => store.kind);
   const error = useDevice((store) => store.error);
   const device = useDevice((store) => store.device);
+  const bluetoothOff = useDevice((store) => store.availability === 'off');
   const savedCube = usePreferences((store) => store.smartCube);
   const smartTimer = usePreferences((store) => store.smartTimer);
   // A connected cube is let go of before it is forgotten: meanwhile it is
@@ -113,6 +115,8 @@ function Devices({ onAlign }: { onAlign: () => void }) {
 
   return (
     <>
+      {/* First on the screen: with it off nothing below can connect. */}
+      {bluetoothOff ? <BluetoothOff /> : null}
       {cubeConnected ? <ConnectedCube onAlign={onAlign} /> : null}
       {connected && kind === 'timer' ? (
         <View style={styles.device}>
@@ -146,7 +150,8 @@ function Devices({ onAlign }: { onAlign: () => void }) {
       {/* Only with the cube in the hand: there they can be tried. */}
       {cubeConnected ? <CubeSettings /> : null}
 
-      {!connected && remembered.length === 0 ? (
+      {/* With Bluetooth off its block already says what to do. */}
+      {!connected && remembered.length === 0 && !bluetoothOff ? (
         <Text variant="body" tone="graphite" style={styles.intro}>
           {translate('bluetooth.intro')}
         </Text>
@@ -327,6 +332,77 @@ function ConnectedCube({ onAlign }: { onAlign: () => void }) {
   );
 }
 
+/**
+ * The device's Bluetooth is off: a block of its own with a sign, so it is seen
+ * before the devices that can't be reached. Android opens the system's switch;
+ * iOS has no way to it from an app.
+ */
+function BluetoothOff() {
+  const { t: translate } = useTranslation();
+  return (
+    <View style={styles.off} accessibilityLiveRegion="polite">
+      <View style={styles.offSign}>
+        <Icon name="warning" size={20} />
+      </View>
+      <View style={styles.offWords}>
+        <Text variant="bodyStrong">{translate('bluetooth.offTitle')}</Text>
+        <Text variant="body" tone="graphite">
+          {translate('bluetooth.off')}
+        </Text>
+        {Platform.OS === 'android' ? (
+          <View style={styles.offAction}>
+            <Button
+              label={translate('androidBluetooth.openBluetoothSettings')}
+              onPress={() => openAndroidSettings('BLUETOOTH_SETTINGS')}
+            />
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** What keeps a search from starting and, where the system has one, the way past it. */
+type Obstacle = { message: string; action?: { label: string; open: () => void } };
+
+/** One of Android's settings screens, or the app's own where that one doesn't open. */
+const openAndroidSettings = (screen: string) =>
+  void Linking.sendIntent(`android.settings.${screen}`).catch(() => Linking.openSettings());
+
+/** The app's page in the system's settings; a browser has none. */
+const appSettings: Obstacle['action'] =
+  Platform.OS === 'web'
+    ? undefined
+    : { label: 'bluetooth.openSettings', open: () => void Linking.openSettings() };
+
+/** Its texts are keys of `src/i18n`. */
+function obstacleOf(availability: BluetoothAvailability | null): Obstacle | null {
+  switch (availability) {
+    case 'unsupported':
+      if (Platform.OS !== 'web') return { message: 'bluetooth.unsupported' };
+      // On an iPhone "use Chrome" is no way forward: Chrome there has none either.
+      if (isAppleTouchDevice(navigator)) return { message: 'bluetooth.unsupportedAppleWeb' };
+      return { message: 'bluetooth.unsupportedWeb' };
+    case 'unauthorized':
+      return { message: 'bluetooth.unauthorized', action: appSettings };
+    case 'locationDenied':
+      return { message: 'androidBluetooth.locationDenied', action: appSettings };
+    case 'locationOff':
+      return {
+        message: 'androidBluetooth.locationOff',
+        action: {
+          label: 'androidBluetooth.openLocationSettings',
+          open: () => openAndroidSettings('LOCATION_SOURCE_SETTINGS'),
+        },
+      };
+    // Off is said at the top of the screen, by `BluetoothOff`; null is not known yet.
+    case 'off':
+    case 'ready':
+    case null:
+      return null;
+  }
+}
+
 /** Looking for devices: a list on phones, the browser's chooser on the web. */
 function Search({ switching }: { switching: boolean }) {
   const { t: translate } = useTranslation();
@@ -341,45 +417,18 @@ function Search({ switching }: { switching: boolean }) {
   const [looking, setLooking] = useState(false);
   const { search, stopSearch, connect } = useDevice.getState();
 
-  const unavailable =
-    availability === 'unsupported'
-      ? Platform.OS === 'web'
-        ? translate('bluetooth.unsupportedWeb')
-        : translate('bluetooth.unsupported')
-      : availability === 'off'
-        ? translate('bluetooth.off')
-        : availability === 'unauthorized'
-          ? translate('bluetooth.unauthorized')
-          : availability === 'locationDenied'
-            ? translate('androidBluetooth.locationDenied')
-            : availability === 'locationOff'
-              ? translate('androidBluetooth.locationOff')
-              : null;
-  if (unavailable) {
+  if (availability === 'off') return null;
+  const obstacle = obstacleOf(availability);
+  if (obstacle) {
+    const { message, action } = obstacle;
     return (
       <View style={styles.notice}>
         <Text variant="body" tone="graphite">
-          {unavailable}
+          {translate(message)}
         </Text>
-        {(availability === 'unauthorized' || availability === 'locationDenied') &&
-        Platform.OS !== 'web' ? (
+        {action ? (
           <View style={styles.leading}>
-            <Button
-              label={translate('bluetooth.openSettings')}
-              onPress={() => void Linking.openSettings()}
-            />
-          </View>
-        ) : null}
-        {availability === 'locationOff' ? (
-          <View style={styles.leading}>
-            <Button
-              label={translate('androidBluetooth.openLocationSettings')}
-              onPress={() =>
-                void Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS').catch(() =>
-                  Linking.openSettings(),
-                )
-              }
-            />
+            <Button label={translate(action.label)} onPress={action.open} />
           </View>
         ) : null}
       </View>
@@ -605,6 +654,18 @@ const styles = StyleSheet.create((theme) => ({
   intro: { marginTop: -theme.space.md, marginBottom: theme.space.xl },
   // Search ends without a space below, in every case: what follows brings its own.
   notice: { gap: theme.space.md },
+  off: {
+    flexDirection: 'row',
+    gap: theme.space.md,
+    padding: theme.space.lg,
+    marginBottom: theme.space.xl,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.wash,
+  },
+  // In line with the first line of the words.
+  offSign: { marginTop: 2 },
+  offWords: { flex: 1, gap: theme.space.xs },
+  offAction: { alignItems: 'flex-start', marginTop: theme.space.sm },
   // The space its last setting leaves is taken back: the store's card has its own.
   // Buttons keep their own width, aligned to the text.
   leading: { alignItems: 'flex-start', marginBottom: theme.space.lg },

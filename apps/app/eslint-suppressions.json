@@ -1,0 +1,277 @@
+{
+  "src/app/account.tsx": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/app/bluetooth.tsx": {
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/app/share.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/app/solve/[id].tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/core/backup/index.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/cube/analysis.test.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/core/cube/cases.test.ts": {
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/core/cube/drawing.test.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/cube/groups.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/cube/solver/cases.test.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/cube/solver/cross.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/cube/solver/search.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/cube/solver/solver.test.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/cube/state.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/cube/view.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/replay/compare.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/core/replay/reconstruction.test.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/core/share/solveCard.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/smartCube/solving.ts": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/core/stats/marks.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/stats/records.test.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/stats/stages.test.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/stats/stagesChart.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/core/timer/numberSize.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/db/DatabaseProvider.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/state/device.ts": {
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/ui/components/AccountBadge.tsx": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/ui/components/Button.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/ui/components/ChoiceGrid.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/ui/components/CodeField.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/ui/components/DeviceBadge.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/ui/components/DeviceIcon.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/ui/components/FailureScreen.tsx": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/ui/components/PartnerCard.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/ui/components/TabBar.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/ui/cube/CubeView.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/ui/desk/Desk.tsx": {
+    "no-nested-ternary": {
+      "count": 6
+    }
+  },
+  "src/ui/deviceSummary.ts": {
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/ui/fade.ts": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/ui/replay/Ribbon.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/ui/stats/StageLegend.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/ui/stats/StageTable.tsx": {
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/ui/timer/ScrambleTokens.tsx": {
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/ui/timer/TimeEntry.tsx": {
+    "no-nested-ternary": {
+      "count": 6
+    }
+  },
+  "src/ui/timer/ZoomablePreview.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/ui/times/BrowserDataCard.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/ui/times/SolveCard.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/ui/train/Choose.tsx": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/ui/train/CubeDrill.tsx": {
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/ui/train/HandDrill.tsx": {
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/ui/train/Pill.tsx": {
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/ui/train/TrainView.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/ui/views/StatsView.tsx": {
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/ui/views/TimerView.tsx": {
+    "no-nested-ternary": {
+      "count": 22
+    }
+  },
+  "src/ui/views/TimesView.tsx": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  }
+}

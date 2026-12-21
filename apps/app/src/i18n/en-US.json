@@ -300,7 +300,9 @@
     "addressInvalid": "An address has six pairs of letters and numbers, such as AB:12:34:CD:56:EF.",
     "address": "Address {{address}}",
     "unsupportedWeb": "This browser can’t use Bluetooth. Use Chrome or Edge, or the Giro app for iPhone or Android.",
+    "unsupportedAppleWeb": "No browser can use Bluetooth on iPhone or iPad. Use the Giro app, or Chrome or Edge on a computer or an Android phone.",
     "unsupported": "Bluetooth isn’t available on this device.",
+    "offTitle": "Bluetooth is off",
     "off": "Turn on Bluetooth to connect your cube or timer.",
     "unauthorized": "Giro isn’t allowed to use Bluetooth. Allow it in Settings.",
     "openSettings": "Open Settings",
@@ -737,7 +739,8 @@
   "androidBluetooth": {
     "locationDenied": "On this version of Android, finding a cube or timer needs the Location permission. Giro doesn’t use where you are: allow it in Android’s settings, then come back.",
     "locationOff": "On this version of Android, finding a cube or timer needs Location turned on. Turn it on, then come back.",
-    "openLocationSettings": "Open Location settings"
+    "openLocationSettings": "Open Location settings",
+    "openBluetoothSettings": "Open Bluetooth"
   },
   "about": {
     "title": "About",
@@ -757,7 +760,12 @@
     "sourceZip": "Source of this version",
     "privacy": "Privacy policy",
     "privacyDetail": "What Giro keeps and how to delete it",
+    "terms": "Terms of Service",
+    "termsDetail": "The rules for using Giro",
     "contact": "Contact",
+    "rate": "Rate Giro",
+    "rateAppStore": "On the App Store",
+    "rateGooglePlay": "On Google Play",
     "open": "About Giro"
   },
   "licenses": {
@@ -799,7 +807,7 @@
       },
       "deleting": {
         "title": "Deleting your data",
-        "body": "Signed in, Settings → Account → Delete account deletes your account and everything in it from the server at once (the daily copies that still have them are deleted after 30 days). The times on your device stay, until you delete them or the app.\n\nWithout an account there’s nothing on the server to delete."
+        "body": "Signed in, Settings → Account → Delete account deletes your account and everything in it from the server at once (the daily copies that still have them are deleted after 30 days). The times on your device stay, until you delete them or the app.\n\nWithout the app, write to {{email}} from your account’s email address and ask for it to be deleted. The account and everything in it on the server are deleted within 15 days (the daily copies that still have them, 30 days later).\n\nWithout an account there’s nothing on the server to delete."
       },
       "rights": {
         "title": "Your rights",
@@ -820,6 +828,61 @@
       "contact": {
         "title": "Contact",
         "body": "Giro is made by {{owner}} (CNPJ {{cnpj}}), which is responsible for your data. Write to {{email}}."
+      }
+    }
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "updated": "Updated {{date}}",
+    "intro": "These terms apply to anyone who uses Giro, in the app or on the website. Using Giro means you agree to them; if you don’t, please don’t use it. What Giro keeps about you is in the privacy policy.",
+    "sections": {
+      "service": {
+        "title": "Giro",
+        "body": "Giro is a speedcubing timer made by {{owner}} (CNPJ {{cnpj}}). It’s free and works without an account: it times solves, generates scrambles, works out averages and statistics, connects to smart cubes and smart timers, and helps you train cases."
+      },
+      "license": {
+        "title": "Free software",
+        "body": "Giro’s code is free software, under the GNU General Public License, version 3 or (at your option) any later version. That license governs the code: you can copy, study, modify and redistribute it under its terms, and nothing here takes away a right it gives you.\n\nThese terms cover the use of the app and of the services that come with it, such as the account and sync. The code’s license grants no right to use Giro’s name or brand."
+      },
+      "account": {
+        "title": "Account",
+        "body": "An account is optional and keeps your data the same on all your devices. To sign in, Giro sends a code to your email: keep that email safe, because whoever can read it can sign in to your account. Anyone under 12 needs the permission of a parent or guardian to create one.\n\nYou can delete your account at any time, in Settings → Account → Delete account."
+      },
+      "use": {
+        "title": "Acceptable use",
+        "body": "Don’t use Giro to attack or overload its servers, to get into someone else’s account without permission, or to send automated requests to the server outside the app. An account used that way may be suspended or deleted."
+      },
+      "data": {
+        "title": "Your data",
+        "body": "Your times and whatever else you record in Giro are yours. Giro only keeps them and shows them to you, as the privacy policy says.\n\nMake backups (Settings → Export backup): without an account your data exists only on your device, and on the web the browser may delete it."
+      },
+      "devices": {
+        "title": "Smart cubes and timers",
+        "body": "Giro connects over Bluetooth to devices made by other brands. It isn’t made or endorsed by their makers, and there’s no guarantee that every model or version works with it.\n\nTimes recorded in Giro aren’t official: in competitions, the WCA’s rules and judges decide."
+      },
+      "partner": {
+        "title": "Referred store",
+        "body": "Giro refers the store {{store}} and receives a commission on purchases made with the coupon or the link in the app. The purchase, delivery, returns and warranty are between you and {{store}}, under its own conditions."
+      },
+      "availability": {
+        "title": "Availability",
+        "body": "Giro may change, and gain or lose features. The account and sync may be down for a while; if they ever stop for good, the app will tell you in advance, so you can export your data."
+      },
+      "liability": {
+        "title": "Liability",
+        "body": "Giro is free and comes with no warranty, to the extent permitted by law, as its license says. {{owner}} is not liable for lost data or other damage resulting from the use of the app, except where the law doesn’t allow that limitation, such as under consumer protection laws."
+      },
+      "law": {
+        "title": "Governing law",
+        "body": "These terms are governed by the laws of Brazil and take away no right that the law of your country gives you as a consumer. A consumer may go to the courts where they live; in any other case, the courts of Atibaia, São Paulo, Brazil, have jurisdiction."
+      },
+      "changes": {
+        "title": "Changes",
+        "body": "If these terms change, the new version is posted here with its date. If a change matters, the app tells you before it takes effect."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "Questions about these terms: write to {{email}}."
       }
     }
   },

@@ -22,4 +22,9 @@ module.exports = defineConfig([
     },
   },
   prettierRecommended,
+  {
+    // One condition inside another reads as a puzzle: a switch, early returns
+    // or a named function say the same in order.
+    rules: { 'no-nested-ternary': 'error' },
+  },
 ]);

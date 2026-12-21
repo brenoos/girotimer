@@ -87,11 +87,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: root, encoding: 'utf8' }),
     root,
   );
-  const checkouts = flags.has('--all')
-    ? [root, ...worktrees]
-    : flags.has('--worktrees')
-      ? worktrees
-      : [root];
+  let checkouts = [root];
+  if (flags.has('--all')) checkouts = [root, ...worktrees];
+  else if (flags.has('--worktrees')) checkouts = worktrees;
 
   const counted = new Set();
   let total = 0;

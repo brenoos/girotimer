@@ -24,7 +24,7 @@ Um pacote feito para o `preview` leva dentro o endereço do Supabase de desenvol
 
 O perfil `development` é uma build de distribuição interna com o ambiente `development` do EAS, sem o Metro: o projeto não tem o `expo-dev-client`, então o dev build (o app com o Metro, para desenvolver) continua saindo de `pnpm run ios` / `pnpm run android`.
 
-O número de build (`buildNumber` no iOS, `versionCode` no Android) fica nos servidores da Expo (`cli.appVersionSource: "remote"`) e sobe sozinho a cada build de `preview` e `production` (`autoIncrement`). A versão que aparece na loja (`version`, como 1.0.0) fica no `app.json` e nunca muda à mão: quem a sobe é o PR do release-please (passo 3). No Sobre, o iPhone e o Android mostram a versão e o número de build do próprio binário, "Versão 1.0.0 (12)"; uma atualização pelo ar não os muda, e a linha "Atualizado em" diz qual está rodando. A web mostra a versão com que o site foi feito.
+O número de build (`buildNumber` no iOS, `versionCode` no Android) fica nos servidores da Expo (`cli.appVersionSource: "remote"`) e sobe sozinho a cada build de `preview` e `production` (`autoIncrement`). A versão que aparece na loja (`version`, como 1.0.0) fica no `app.json` e nunca muda à mão: quem a sobe é o PR do release-please (passo 3). No Sobre, a versão é a do código que está rodando (a do `app.json`, que vai dentro do bundle), então uma atualização pelo ar a muda (escolhido em 19/12/2026); o número de build é o do binário, e nenhuma atualização o muda: "Versão 1.2.0 (5)" pode ser o código da 1.2.0 rodando na build 5, que saiu como 1.0.2. A linha "Atualizado em" diz quando a atualização foi publicada. Saber se a loja tem uma versão mais nova continua sendo pela versão do binário (`src/ui/storeUpdate.ts`). A web mostra a versão com que o site foi feito.
 
 O app já leva o `expo-updates`, que o liga aos canais e define a versão de runtime pela fingerprint, e o `app.json` já aponta para o projeto na Expo (`extra.eas.projectId` e `updates.url`). Uma atualização só chega a uma build feita depois disso.
 
@@ -105,6 +105,12 @@ Sem ele, o workflow `EAS Update` é pulado a cada merge, sem falhar.
 ### 4. Apple
 
 A equipe de assinatura já está no `app.json` (`ios.appleTeamId`), e a conta precisa do Apple Developer Program pago.
+
+**A conta da Apple é individual (pessoa física, no nome do dono)**, ao contrário da do Google Play, que é da BX7 Tecnologia Ltda. Nenhuma das duas lojas exige que os titulares sejam os mesmos, mas a diferença tem efeitos:
+
+- Numa conta individual, a App Store mostra o nome civil do dono como vendedor (_Seller_), e ele não se muda. Já a política de privacidade, o Sobre e o aviso da GPL dão a BX7 como titular e controladora dos dados (`LEGAL.owner` em `src/core/legal/legal.ts`). No iPhone, o vendedor e o texto do app não batem; no Play, sim.
+- **Trader status (lei de serviços digitais da UE):** o app rende comissão (o cartão da Oncube), então a resposta é a mesma do Play, comerciante. Nesse caso, a Apple mostra na página do app, na UE, o endereço, o telefone e o e-mail do titular da conta, que numa conta individual são os do dono. Para não expor dados pessoais, use um telefone e um e-mail da empresa (`contato@girotimer.com`) onde a Apple deixar escolher.
+- **Para a conta passar à BX7**, o caminho é pedir ao suporte do Apple Developer Program a conversão da conta individual em conta de organização, com o D-U-N-S da BX7 (o mesmo do Play). Pelo que se sabe, a conversão mantém o Team ID e os apps, com as avaliações; confirme com a Apple antes de pedir. Transferir o app para outra conta é pior: o Team ID muda (`ios.appleTeamId`), e com ele o certificado, o perfil e o que o Keychain guarda.
 
 - O `app.json` declara `ITSAppUsesNonExemptEncryption: false`. O app usa HTTPS, o cofre do sistema e, além disso, uma implementação própria de AES-128 (`src/core/bluetooth/aes.ts`) que serve só para falar o protocolo dos cubos e timers Bluetooth da GAN e da QiYi, com as chaves fixas e conhecidas desse protocolo: não protege dado nenhum das pessoas, a função do app não é segurança, e o código-fonte é público. Isso cabe nas isenções da exportação dos EUA (criptografia que não é a função principal do produto, e código aberto publicado); se a Apple perguntar, é essa a resposta. Escolhido em 17/12/2026; se um dia for preferível responder ao formulário de export compliance da Apple, a chave vira `true`, o que muda a fingerprint do iOS.
 - Sem a linha `ITSAppUsesNonExemptEncryption`, o CLI pergunta e, ao responder, regrava o `app.json` inteiro com a configuração resolvida (entradas duplicadas, permissões dos plugins). Se o CLI mexer no `app.json` por qualquer pergunta, descarte a mudança (`git checkout -- apps/app/app.json`) e leve só a linha nova por um PR, antes da build.
@@ -226,7 +232,7 @@ Uma vez, no GitHub: **Settings → Actions → General → Workflow permissions*
 
 6. **iOS**: o envio vai para o TestFlight; mandar para a revisão da App Store é no App Store Connect, à mão. **Android**: vai para a faixa de produção e para a revisão do Google. Na primeira vez, o app ainda precisa da ficha da loja e das declarações (privacidade, classificação etária, público-alvo) preenchidas no Play Console. Também na primeira vez, no App Store Connect, em **App Information → License Agreement**, trocar o contrato padrão da Apple pelo texto da GPL: a permissão do csTimer pede que nada restrinja os direitos da GPL.
 
-Depois de publicada, preencher as URLs das lojas em `apps/app/src/ui/stores.ts`.
+Na primeira publicação em cada loja, preencher a URL dela em `apps/app/src/ui/stores.ts`, e só fazer o merge quando a página da loja abrir.
 
 A primeira versão pública, a 1.0.0, foi marcada à mão com `release-as` no `release-please-config.json` e saiu em 17/12/2026; a linha foi tirada logo depois, porque enquanto ela fica lá o release-please propõe a mesma versão de novo. Para forçar uma versão um dia, é o mesmo caminho: `release-as` num PR, o merge do PR de versão, e outro PR que a tira (o `scripts/version.test.mjs` falha se ela ficar igual ou abaixo da versão atual).
 

@@ -1,6 +1,6 @@
 {
   "name": "giro",
-  "version": "1.0.2",
+  "version": "1.2.0",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/manrope": "^0.4.3",
@@ -28,6 +28,7 @@
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
+    "expo-store-review": "~58.0.3",
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.24",
     "i18next": "^27.2.9",

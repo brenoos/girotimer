@@ -183,4 +183,43 @@ describe('a QiYi cube', () => {
       expect.objectContaining({ kind: 'move', move: 'R' }),
     );
   });
+
+  it('is said hello in short writes where a write carries 20 bytes', async () => {
+    const name = 'QY-QYSC-A-7435';
+    const cube = createSimulatedQiyiCube({ address: qiyiAddress(name)! });
+    let notify: (bytes: number[]) => void = () => {};
+    const sizes: number[] = [];
+    /** The hello, of two blocks, as the cube puts it together again. */
+    let hello: number[] | null = [];
+    const transport: Transport = {
+      availability: async () => 'ready',
+      search: async () => () => {},
+      known: async () => [],
+      choosesDevice: true,
+      connect: async () => ({
+        services: [qiyiProtocol.service],
+        writeLimit: 20,
+        subscribe: async (_service, _characteristic, onValue) => void (notify = onValue),
+        write: async (_service, _characteristic, bytes) => {
+          sizes.push(bytes.length);
+          let whole = bytes;
+          if (hello) {
+            hello.push(...bytes);
+            if (hello.length < 32) return;
+            whole = hello;
+            hello = null;
+          }
+          const answers = cube.write(whole);
+          setTimeout(() => answers.forEach((packet) => notify(packet)), 40);
+        },
+        disconnect: async () => {},
+      }),
+    };
+    const on = listeners();
+    expect(await settled(connectDevice(transport, { id: 'opaque', name }, on))).toMatchObject({
+      value: { kind: 'cube', brand: 'qiyi' },
+    });
+    expect(sizes.slice(0, 2)).toEqual([16, 16]);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(20);
+  });
 });

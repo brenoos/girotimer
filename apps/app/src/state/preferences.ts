@@ -61,6 +61,8 @@ type Persisted = {
   browserDataNoticed: boolean;
   /** Stats: the trend was read once, so it no longer says how. */
   trendRead: boolean;
+  /** When the system's review dialog was asked for, in ms: once, ever (src/core/review.ts). */
+  reviewAskedAt: number | null;
   /** Which of the changes in `load` these preferences already went through. */
   version: number;
 };
@@ -90,6 +92,7 @@ type Preferences = Persisted & {
   setSmartCubeHintDismissed: (smartCubeHintDismissed: boolean) => void;
   setBrowserDataNoticed: (browserDataNoticed: boolean) => void;
   setTrendRead: (trendRead: boolean) => void;
+  setReviewAskedAt: (reviewAskedAt: number | null) => void;
 };
 
 const KEY = 'preferences';
@@ -118,6 +121,7 @@ const defaults: Omit<Persisted, 'language'> = {
   smartCubeHintDismissed: false,
   browserDataNoticed: false,
   trendRead: false,
+  reviewAskedAt: null,
   version: 1,
 };
 
@@ -191,5 +195,6 @@ export const usePreferences = create<Preferences>((set, get) => {
     setSmartCubeHintDismissed: (smartCubeHintDismissed) => persist({ smartCubeHintDismissed }),
     setBrowserDataNoticed: (browserDataNoticed) => persist({ browserDataNoticed }),
     setTrendRead: (trendRead) => persist({ trendRead }),
+    setReviewAskedAt: (reviewAskedAt) => persist({ reviewAskedAt }),
   };
 });

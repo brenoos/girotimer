@@ -10,12 +10,20 @@ import {
   PRIVACY_SECTIONS,
   privacyDate,
   SOURCE_FILE,
+  TERMS_SECTIONS,
+  termsDate,
 } from './legal';
 
 describe('legal', () => {
   it('lists every section of the privacy policy, in the order of the texts', () => {
     for (const texts of [enUS, ptBR]) {
       expect(Object.keys(texts.privacy.sections)).toEqual([...PRIVACY_SECTIONS]);
+    }
+  });
+
+  it('lists every section of the terms of use, in the order of the texts', () => {
+    for (const texts of [enUS, ptBR]) {
+      expect(Object.keys(texts.terms.sections)).toEqual([...TERMS_SECTIONS]);
     }
   });
 
@@ -27,6 +35,8 @@ describe('legal', () => {
   it('writes the policy’s date in each language', () => {
     expect(privacyDate('en-US')).toBe('December 18, 2026');
     expect(privacyDate('pt-BR')).toBe('18 de dezembro de 2026');
+    expect(termsDate('en-US')).toBe('December 18, 2026');
+    expect(termsDate('pt-BR')).toBe('18 de dezembro de 2026');
   });
 
   it('gives each language its own contact address', () => {

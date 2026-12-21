@@ -13,11 +13,13 @@ import { useOverlayLeave } from '@/ui/components/overlayLeave';
 import { Screen } from '@/ui/components/Screen';
 import { Text } from '@/ui/components/Text';
 import { useDocumentTitle } from '@/ui/documentTitle';
+import { reviewUrl } from '@/ui/review';
 import { updateStamp } from '@/ui/updateStamp';
 
 /**
  * What Giro is, which version, under which license (the "Appropriate Legal
- * Notices" of GPLv3 §5(d)), and where its privacy policy and its maker are.
+ * Notices" of GPLv3 §5(d)), and where its privacy policy, its terms of use and
+ * its maker are.
  */
 export default function AboutScreen() {
   const { t: translate, i18n } = useTranslation();
@@ -41,8 +43,25 @@ export default function AboutScreen() {
       detail: translate('about.privacyDetail'),
       onPress: () => router.push('/privacy'),
     },
+    {
+      key: 'terms',
+      label: translate('about.terms'),
+      detail: translate('about.termsDetail'),
+      onPress: () => router.push('/terms'),
+    },
   ];
   const contactEmail = contactAddress(i18n.language);
+  const review = reviewUrl();
+  if (review)
+    options.push({
+      key: 'rate',
+      label: translate('about.rate'),
+      detail: translate(Platform.OS === 'ios' ? 'about.rateAppStore' : 'about.rateGooglePlay'),
+      onPress: () =>
+        void Linking.openURL(review).catch((error: unknown) =>
+          console.warn('Store not opened', error),
+        ),
+    });
   options.push({
     key: 'source',
     label: translate('about.sourceCode'),

@@ -1,5 +1,6 @@
 import { addressCandidates, identify } from '@/core/devices/identify';
 import { createAes128 } from '@/core/bluetooth/aes';
+import { writesOf } from '@/core/bluetooth/writes';
 import { GAN_SERVICE, GAN_STATE_CHARACTERISTIC, parseGanPacket } from '@/core/smartTimer/gan';
 import { createGanSearch, type GanSearch } from '@/core/smartCube/ganSearch';
 import { createCubeTracker, type CubeSignal } from '@/core/smartCube/tracker';
@@ -120,9 +121,12 @@ async function startCube(
   let queue = Promise.resolve();
   const send = (packets: readonly Packet[]) => {
     for (const packet of packets) {
-      queue = queue
-        .then(() => link.write(protocol.service, protocol.command, packet))
-        .catch((error: unknown) => console.warn('Writing to the cube failed:', error));
+      // QiYi's hello is longer than a write of Chrome on Android carries.
+      for (const write of writesOf(packet, link.writeLimit, protocol.piece)) {
+        queue = queue
+          .then(() => link.write(protocol.service, protocol.command, write))
+          .catch((error: unknown) => console.warn('Writing to the cube failed:', error));
+      }
     }
     return queue;
   };

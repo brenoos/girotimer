@@ -133,6 +133,17 @@ export function structureProblems({ facts, migrationFiles, cronJobs }) {
  */
 
 /**
+ * @param {number | null} before
+ * @param {number | null} after
+ * @returns {CountRow['verdict']}
+ */
+function countVerdict(before, after) {
+  if (before === null || after === null) return 'missing';
+  if (before !== after) return 'different';
+  return before === 0 ? 'empty' : 'same';
+}
+
+/**
  * Compares how many rows the source had when the dump was taken with how many
  * the restore brought back. Any difference fails, and so does a count that is
  * not there. A table empty on both sides passes, with a warning: an empty
@@ -145,16 +156,7 @@ export function compareCounts(source, restored) {
   const rows = COUNTED_TABLES.map((table) => {
     const before = source?.[table] ?? null;
     const after = restored?.[table] ?? null;
-    /** @type {CountRow['verdict']} */
-    const verdict =
-      before === null || after === null
-        ? 'missing'
-        : before !== after
-          ? 'different'
-          : before === 0
-            ? 'empty'
-            : 'same';
-    return { table, source: before, restored: after, verdict };
+    return { table, source: before, restored: after, verdict: countVerdict(before, after) };
   });
   return {
     failed: rows.some((row) => row.verdict === 'missing' || row.verdict === 'different'),

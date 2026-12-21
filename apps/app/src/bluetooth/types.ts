@@ -37,6 +37,11 @@ export type Link = {
     onValue: (bytes: number[]) => void,
   ) => Promise<void>;
   write: (service: string, characteristic: string, bytes: number[]) => Promise<void>;
+  /**
+   * The most bytes one write carries, where that is few (Chrome on Android: 20).
+   * Left out where a write carries a whole packet.
+   */
+  writeLimit?: number;
   disconnect: () => Promise<void>;
 };
 

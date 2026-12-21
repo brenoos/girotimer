@@ -81,6 +81,7 @@ import { breakpoints } from '@/ui/unistyles';
 import { useDocumentTitle } from '@/ui/documentTitle';
 import { hasKeyboard } from '@/ui/keyboard';
 import { highlighted, type PressState } from '@/ui/press';
+import { askForReviewAfterBest, useReviewTimer } from '@/ui/review';
 import { useSolveShortcuts } from '@/ui/timer/solveShortcuts';
 
 /** When this run of the app began: solves older than it are history. */
@@ -256,6 +257,11 @@ export function TimerView({
   const announce = (records: NewRecord[]) => {
     const [first, ...others] = records;
     if (!first) return;
+    // The solve that set it is saved, but not yet among `all`.
+    askForReviewAfterBest({
+      solveCount: all.length + 1,
+      oldestSolveAt: all[0]?.createdAt ?? null,
+    });
     // Several bests share one line: their values are already on the screen.
     if (others.length === 0) {
       const value = formatDuration(Math.round(first.value), precision);
@@ -539,6 +545,7 @@ export function TimerView({
   const hintKept = alone && ready;
 
   const uncovered = useIsFocused();
+  useReviewTimer(uncovered);
   const digitsStyle = useAnimatedStyle(() => {
     const phase = state.value.phase;
     const scale = phase === 'ready' && !reduceMotion ? READY_SCALE : 1;

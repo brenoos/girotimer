@@ -25,6 +25,8 @@ describe('what a device is', () => {
   it('tells QiYi’s by their names', () => {
     expect(identify('QY-QYSC-S-A0E6', [FFF0])).toEqual({ kind: 'cube', protocol: qiyiProtocol });
     expect(identify('XMD-TornadoV4-i-034C', [FFF0])).toMatchObject({ kind: 'cube' });
+    // A model that came later, as a person's cube announced itself.
+    expect(identify('QY-MProV3-i-1B8C', [FFF0])).toEqual({ kind: 'cube', protocol: qiyiProtocol });
     expect(identify('QY-Timer-1234', [FFF0])).toEqual({ kind: 'timer', model: 'qiyi' });
     // A cube that doesn't have the service isn't one we can read.
     expect(identify('QY-QYSC-S-A0E6', [])).toBeNull();

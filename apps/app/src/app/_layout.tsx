@@ -204,6 +204,7 @@ function AppShell({ state, ready }: { state: DatabaseState; ready: boolean }) {
         <Stack.Screen name="about" options={modal} />
         <Stack.Screen name="licenses" options={modal} />
         <Stack.Screen name="privacy" options={modal} />
+        <Stack.Screen name="terms" options={modal} />
         {/* A page of its own, over the sheet it comes from. */}
         <Stack.Screen name="drill" options={page} />
       </Stack>
@@ -240,6 +241,8 @@ function overlayTitle(name: string, params: object | undefined): string | null {
       return 'licenses.title';
     case 'privacy':
       return 'privacy.title';
+    case 'terms':
+      return 'terms.title';
     default:
       return null;
   }
